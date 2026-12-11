@@ -191,7 +191,7 @@ sequenceDiagram
   loop every batchIntervalMs (drift-compensated, skip on overrun)
     W->>Wasm: generate(updatesPerBatch)
     Wasm-->>W: n records in linear memory (Int32Array view, zero-copy)
-    W->>W: accumulator.applyBatch(view, n)
+    W->>W: accumulator.addBatch(records)
     W-->>Store: snapshot{runId:1, totals, rows}
   end
   Store->>Store: keep latest snapshot, set signal once per animation frame
