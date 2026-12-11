@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  DOCUMENT,
   ElementRef,
   inject,
   InjectionToken,
@@ -57,6 +58,19 @@ export const MARKET_CHART_FACTORY = new InjectionToken<
   },
 });
 
+/**
+ * Fires `change` when the user's light/dark preference flips. Canvas pixels don't follow
+ * `light-dark()` like CSS does, so the charts must then be painted again. Null without `matchMedia`.
+ */
+export const COLOR_SCHEME_CHANGES = new InjectionToken<EventTarget | null>('COLOR_SCHEME_CHANGES', {
+  factory: () => {
+    const view = inject(DOCUMENT).defaultView;
+    return view !== null && 'matchMedia' in view
+      ? view.matchMedia('(prefers-color-scheme: dark)')
+      : null;
+  },
+});
+
 const REFRESH_MS = 200;
 const MAX_SAMPLES = 120;
 
@@ -75,7 +89,7 @@ export class MarketCharts {
   readonly snapshot = input.required<MarketSnapshot>();
   readonly runId = input.required<number>();
   readonly #createChart = inject(MARKET_CHART_FACTORY);
-  readonly #host = inject<ElementRef<HTMLElement>>(ElementRef);
+  readonly #schemeChanges = inject(COLOR_SCHEME_CHANGES);
   private readonly priceCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('priceCanvas');
   private readonly bookCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('bookCanvas');
 
@@ -143,20 +157,45 @@ export class MarketCharts {
         }, delay);
       }
     });
+    const repaint = () => this.#repaint();
+    this.#schemeChanges?.addEventListener('change', repaint);
     inject(DestroyRef).onDestroy(() => {
+      this.#schemeChanges?.removeEventListener('change', repaint);
       this.#cancel();
       this.#priceChart?.destroy();
       this.#bookChart?.destroy();
     });
   }
 
+  /** Rebuilds both charts with the new scheme's colours; the sampled history is kept. */
+  #repaint(): void {
+    if (this.#priceChart === null || this.#bookChart === null) return;
+    this.#priceChart.destroy();
+    this.#bookChart.destroy();
+    this.#initialize();
+    this.#cancel();
+    // Inputs only change during change detection, after which the render effect has run: they
+    // match the active run and symbol, so this redraw adds no stale sample.
+    this.#pending = { snapshot: this.snapshot(), symbol: this.symbol() };
+    this.#draw();
+  }
+
   #initialize(): void {
-    const style = getComputedStyle(this.#host.nativeElement);
-    const color = (token: string) => style.getPropertyValue(token).trim();
+    const canvas = this.priceCanvas().nativeElement;
+    const style = getComputedStyle(canvas);
+    // Canvas needs concrete colours, not `var()`/`light-dark()`: let CSS resolve each token as the
+    // canvas's own `color` (it opts out of forced colours, so this is exactly what gets painted).
+    const color = (token: string) => {
+      canvas.style.color = `var(${token})`;
+      return style.color;
+    };
     this.#positive = color('--tw-chart-positive');
     this.#negative = color('--tw-chart-negative');
     const muted = color('--tw-chart-muted');
     const grid = color('--tw-chart-grid');
+    const fill = color('--tw-chart-fill');
+    const reference = color('--tw-chart-reference');
+    canvas.style.removeProperty('color');
     const common: PlotConfig['options'] = {
       responsive: true,
       maintainAspectRatio: false,
@@ -176,7 +215,7 @@ export class MarketCharts {
             label: 'Last price',
             data: this.#prices,
             borderColor: this.#positive,
-            backgroundColor: color('--tw-chart-fill'),
+            backgroundColor: fill,
             fill: true,
             pointRadius: 0,
             borderWidth: 2,
@@ -184,7 +223,7 @@ export class MarketCharts {
           {
             label: 'Run VWAP',
             data: this.#vwaps,
-            borderColor: color('--tw-chart-reference'),
+            borderColor: reference,
             pointRadius: 0,
             borderWidth: 2,
             borderDash: [4, 4],

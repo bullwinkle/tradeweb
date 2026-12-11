@@ -335,6 +335,11 @@ runs in the worker, so the main thread's rendering can't delay generation and vi
   buffers keep at most 120 samples; the book plot has at most 50 bars. No per-trade history, parsing
   or animations. A run/selection change clears sampled history immediately. Navigation destroys
   charts and cancels pending draws; returning starts a fresh local chart, not a new producer.
+- The header and chart panels use theme-aware `light-dark()` tokens (AA in both schemes). Canvas
+  can't evaluate `var()`/`light-dark()`, so `MarketCharts` resolves each `--tw-chart-*` token through
+  the canvas's computed `color` (the canvas opts out of forced colours, so that is what it paints).
+  A `prefers-color-scheme` change (the injectable `COLOR_SCHEME_CHANGES` media query) rebuilds both
+  charts with the new palette and redraws the current snapshot, even while paused; history is kept.
 - Both charts have accessible descriptions and textual legends; the table supplies exact metrics
   and neither chart is a live region. At chart-container width ≥ 42rem the panels form a row;
   below that they stack. Flow layouts reserve 20rem per chart panel, and canvas size containment
@@ -372,15 +377,15 @@ human-readable message and a **Retry** action, on both pages, and terminates the
 
 The full table (R-id → implementation → test) is in § 16. Strategy:
 
-| Layer          | Tooling                                                 | What                                                                                                                                                                                                                   |
-| -------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rust generator | `cargo test`                                            | batch sizes, invariants over many seeded batches, continuity/bounded steps, determinism, reset                                                                                                                         |
-| Wasm contract  | Vitest (node) executing the built `.wasm`               | ABI version, layout, invariants through the real binary; `test` depends on the Wasm `build`                                                                                                                            |
-| Domain         | Vitest (node)                                           | worked example, zero denominators, before-data, isolation, repeats in a batch, precision/headroom, settings boundaries (`it.each`)                                                                                     |
-| Engine         | Vitest (node) + fake timers + fake generator            | pause/resume keeps totals and generates nothing while paused, stale commands, overrun skip, errors                                                                                                                     |
-| Store          | Vitest (jsdom) + DI fake worker factory                 | stale events dropped, Apply resets and starts a paused producer, rAF conflation, errors + Retry, cleanup                                                                                                               |
-| Features/UI    | Vitest + TestBed + `RouterTestingHarness`               | rendering, formatting, Pause/Resume, validation, Apply, single producer; symbol filtering, empty results, current hidden-row metrics, scroll reset; chart throttle, bounded history, run/selection reset and cleanup   |
-| E2E            | Playwright, real worker + Wasm, Chromium/Firefox/WebKit | streaming, pause/navigation, Apply, invalid form, Wasm failure + Retry; chart selection, view-only table filtering, three layouts at eight viewport sizes, table height limits and scroll chaining; axe in both themes |
+| Layer          | Tooling                                                 | What                                                                                                                                                                                                                                                                 |
+| -------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rust generator | `cargo test`                                            | batch sizes, invariants over many seeded batches, continuity/bounded steps, determinism, reset                                                                                                                                                                       |
+| Wasm contract  | Vitest (node) executing the built `.wasm`               | ABI version, layout, invariants through the real binary; `test` depends on the Wasm `build`                                                                                                                                                                          |
+| Domain         | Vitest (node)                                           | worked example, zero denominators, before-data, isolation, repeats in a batch, precision/headroom, settings boundaries (`it.each`)                                                                                                                                   |
+| Engine         | Vitest (node) + fake timers + fake generator            | pause/resume keeps totals and generates nothing while paused, stale commands, overrun skip, errors                                                                                                                                                                   |
+| Store          | Vitest (jsdom) + DI fake worker factory                 | stale events dropped, Apply resets and starts a paused producer, rAF conflation, errors + Retry, cleanup                                                                                                                                                             |
+| Features/UI    | Vitest + TestBed + `RouterTestingHarness`               | rendering, formatting, Pause/Resume, validation, Apply, single producer; symbol filtering, empty results, current hidden-row metrics, scroll reset; chart throttle, bounded history, run/selection reset, colour-scheme repaint and cleanup                          |
+| E2E            | Playwright, real worker + Wasm, Chromium/Firefox/WebKit | streaming, pause/navigation, Apply, invalid form, Wasm failure + Retry; chart selection, view-only table filtering, three layouts at eight viewport sizes, table height limits and scroll chaining; axe in both themes; chart colours repaint on a live theme switch |
 
 No test waits on real time: clocks, schedulers, frames and the worker factory are injectable.
 

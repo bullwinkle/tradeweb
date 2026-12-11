@@ -36,14 +36,15 @@
   --tw-danger: light-dark(var(--tw-color-red-50), var(--tw-color-red-30));
   --tw-danger-surface: light-dark(var(--tw-color-red-5), var(--tw-color-red-95));
   --tw-focus-ring: var(--tw-accent);
-  --tw-chrome: #0c1828;
-  --tw-chrome-text: #f0f5fc;
-  --tw-chart-positive: #49dfc2;
-  --tw-chart-negative: #ff829c;
-  --tw-chart-reference: #f2c573;
-  --tw-chart-muted: #a9bad0;
-  --tw-chart-grid: #28384d;
-  --tw-chart-fill: #49dfc218;
+  /* App header and chart panels. Charts paint these on canvas, so they must resolve to plain colours. */
+  --tw-chrome: light-dark(var(--tw-color-gray-0), #0c1828);
+  --tw-chrome-text: light-dark(var(--tw-color-gray-90), #f0f5fc);
+  --tw-chart-positive: light-dark(#006e64, #49dfc2);
+  --tw-chart-negative: light-dark(var(--tw-color-red-50), #ff829c);
+  --tw-chart-reference: light-dark(#9a6700, #f2c573);
+  --tw-chart-muted: light-dark(var(--tw-color-gray-60), #a9bad0);
+  --tw-chart-grid: light-dark(#d5dfe9, #28384d);
+  --tw-chart-fill: light-dark(#006e6414, #49dfc218);
   --tw-panel-shadow: 0 2px 8px #08162808;
 
   /* Spacing (4 px grid) */

@@ -44,6 +44,29 @@ function bounds(locator: Locator) {
   });
 }
 
+/** Text colours of the book chart's legend, as CSS resolves them for the active scheme. */
+function legendColors(panel: Locator): Promise<string[]> {
+  return Promise.all(
+    ['+ Bid-heavy', '− Ask-heavy'].map((text) =>
+      panel.getByText(text).evaluate((element) => getComputedStyle(element).color),
+    ),
+  );
+}
+
+/** Whether the canvas painted any opaque pixel in one of `colors` (CSS `rgb(r, g, b)` strings). */
+function paintsAnyOf(canvas: Locator, colors: readonly string[]): Promise<boolean> {
+  return canvas.evaluate((element: HTMLCanvasElement, wanted) => {
+    const pixels = element.getContext('2d')?.getImageData(0, 0, element.width, element.height).data;
+    const painted = new Set<string>();
+    for (let index = 0; pixels !== undefined && index < pixels.length; index += 4) {
+      if (pixels[index + 3] === 255) {
+        painted.add(`rgb(${pixels[index]}, ${pixels[index + 1]}, ${pixels[index + 2]})`);
+      }
+    }
+    return wanted.some((color) => painted.has(color));
+  }, colors);
+}
+
 test.describe('market producer', () => {
   test('streams metrics computed from the Wasm generator (R4, R12, R28, R33)', async ({
     page,
@@ -225,6 +248,24 @@ test.describe('market producer', () => {
     await expect(selected).toBeVisible();
     const previous = await selected.getAttribute('aria-label');
     await expect(selected).not.toHaveAttribute('aria-label', previous ?? '');
+  });
+
+  test('repaints the chart canvas when the colour scheme changes', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('/dashboard');
+    const book = page.getByRole('region', { name: 'Order-book pressure' });
+    const bars = book.getByRole('img');
+    await expect(instrumentRow(page, 'ALFA')).not.toContainText('not available');
+    await page.getByRole('button', { name: 'Pause' }).click();
+    const dark = await legendColors(book);
+    await expect.poll(() => paintsAnyOf(bars, dark)).toBe(true);
+
+    await page.emulateMedia({ colorScheme: 'light' });
+
+    const light = await legendColors(book);
+    expect(light).not.toEqual(dark);
+    await expect.poll(() => paintsAnyOf(bars, light)).toBe(true);
+    expect(await paintsAnyOf(bars, dark)).toBe(false);
   });
 
   test('keeps a paused run and its totals across navigation, then resumes (R13, R15, R24)', async ({

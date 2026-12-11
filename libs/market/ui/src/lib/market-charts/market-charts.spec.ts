@@ -1,6 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { emptySnapshot, type MarketSnapshot } from '@tradeweb/market-domain';
-import { MARKET_CHART_FACTORY, type MarketChart, MarketCharts } from './market-charts';
+import {
+  COLOR_SCHEME_CHANGES,
+  MARKET_CHART_FACTORY,
+  type MarketChart,
+  MarketCharts,
+} from './market-charts';
 
 function snapshot(totalUpdates: number): MarketSnapshot {
   return {
@@ -22,10 +27,12 @@ describe('MarketCharts', () => {
     update: ReturnType<typeof vi.fn>;
     destroy: ReturnType<typeof vi.fn>;
   })[] = [];
+  let schemeChanges: EventTarget;
 
   function render() {
     TestBed.configureTestingModule({
       providers: [
+        { provide: COLOR_SCHEME_CHANGES, useValue: schemeChanges },
         {
           provide: MARKET_CHART_FACTORY,
           useValue: (_canvas: HTMLCanvasElement, config: { data: MarketChart['data'] }) => {
@@ -51,6 +58,7 @@ describe('MarketCharts', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     charts.length = 0;
+    schemeChanges = new EventTarget();
   });
 
   afterEach(() => {
@@ -137,6 +145,31 @@ describe('MarketCharts', () => {
     expect(charts[0]!.data.datasets[0]!.data).toHaveLength(1);
   });
 
+  it('repaints both charts for a new colour scheme without losing the sampled history', () => {
+    const { update } = render();
+    update(snapshot(1));
+    vi.advanceTimersByTime(200);
+    update(snapshot(2));
+
+    schemeChanges.dispatchEvent(new Event('change'));
+
+    expect(charts).toHaveLength(4);
+    expect(charts[0]!.destroy).toHaveBeenCalledExactlyOnceWith();
+    expect(charts[1]!.destroy).toHaveBeenCalledExactlyOnceWith();
+    expect(charts[2]!.data.datasets[0]!.data).toEqual([
+      { x: 1, y: 10_001 },
+      { x: 2, y: 10_002 },
+    ]);
+    expect(charts[3]!.data.datasets[0]!.data).toEqual([
+      { x: 0, y: -0.8 },
+      { x: 1, y: 0.2 },
+    ]);
+    expect(charts[3]!.update).toHaveBeenCalledExactlyOnceWith('none');
+
+    vi.advanceTimersByTime(200);
+    expect(charts[2]!.update).toHaveBeenCalledTimes(1);
+  });
+
   it('destroys both charts and cancels a queued draw on navigation (R39)', () => {
     const { fixture, update } = render();
     update(snapshot(1));
@@ -148,5 +181,7 @@ describe('MarketCharts', () => {
     expect(charts[0]!.destroy).toHaveBeenCalledExactlyOnceWith();
     expect(charts[1]!.destroy).toHaveBeenCalledExactlyOnceWith();
     expect(charts[0]!.update).toHaveBeenCalledTimes(draws);
+    schemeChanges.dispatchEvent(new Event('change'));
+    expect(charts).toHaveLength(2);
   });
 });

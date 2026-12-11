@@ -21,6 +21,7 @@
   border-radius: var(--tw-radius-3);
   background: var(--tw-chrome);
   color: var(--tw-chrome-text);
+  box-shadow: var(--tw-panel-shadow);
 }
 
 .chart-heading {
