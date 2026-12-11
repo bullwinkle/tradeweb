@@ -1,75 +1,160 @@
-# TradeWeb
+# TradeWeb: realtime market dashboard
 
-Angular 22 + Nx 24 monorepo for a UI-heavy, real-time trading front end: streaming data, dense
-graphics and very large lists.
+An Angular 22 application that streams simulated market data from a **Rust → WebAssembly**
+generator running in a **Web Worker** and shows live per-instrument metrics: last price, bid–ask
+spread, cumulative volume, VWAP and order-book imbalance. A settings page starts new runs with a
+different instrument count, batch size and batch interval.
 
-- **Zoneless, signal-first Angular** (standalone, OnPush by default, native control flow)
-- **Domain-driven Nx libraries** with enforced boundaries and a thin application shell
-- **Strict quality gates**: typed ESLint, `ngc` template typecheck, Vitest coverage thresholds,
-  bundle budgets, Playwright e2e on Chromium, Firefox and WebKit with axe accessibility checks
+- **Live demo:** <https://bullwinkle.js.org/tradeweb/> (every push to `main` redeploys it)
+- **Repository:** <https://github.com/bullwinkle/tradeweb>
+- **Task:** [`docs/requirements.md`](docs/requirements.md) (verbatim)
+- **Design record:** [`docs/architecture.md`](docs/architecture.md): requirement checklist
+  (R1–R47), assumptions, decisions and a traceability table from every requirement to code and
+  tests
 
-## Prerequisites
+## Quick start
 
-- Node **24.24.0** (`nvm use` reads `.nvmrc`; `engine-strict` rejects other versions)
-- npm 11 (bundled with Node 24)
+Prerequisites:
+
+- **Node 24.24.0** and npm 11. `nvm use` reads `.nvmrc`; `engine-strict` rejects other versions.
+- **Rust via [rustup](https://rustup.rs)**. `libs/market/producer-wasm/rust-toolchain.toml` pins
+  Rust 1.97.1 with the `wasm32-unknown-unknown` target, `rustfmt` and `clippy`, and rustup installs
+  them on first use. No wasm-pack, wasm-bindgen or wasm-opt is needed.
 
 ```sh
 nvm use
 npm ci
 npx playwright install   # browsers for e2e (once)
+npm start                # builds the Wasm, then serves http://localhost:4200
 ```
 
-## Everyday commands
+## Commands
 
-| Command              | What it does                                                        |
-| -------------------- | ------------------------------------------------------------------- |
-| `npm start`          | Dev server on http://localhost:4200                                 |
-| `npm test`           | Unit tests (Vitest) with coverage for all projects                  |
-| `npm run lint`       | ESLint (type-aware, `--max-warnings=0`)                             |
-| `npm run typecheck`  | `ngc`/`tsc` type checking, including templates and specs            |
-| `npm run build`      | Production builds (with budgets)                                    |
-| `npm run e2e`        | Playwright e2e (Chromium locally)                                   |
-| `npm run e2e:all`    | Playwright e2e on Chromium, Firefox and WebKit                      |
-| `npm run affected`   | All checks for projects affected by your changes                    |
-| `npm run format`     | Prettier via `nx format:write`                                      |
-| **`npm run verify`** | **Full gate: format check + lint + typecheck + test + build + e2e** |
+Everything runs through Nx, which caches task results, including the Rust targets.
 
-Per project: `npx nx <target> <project>`, e.g. `npx nx test web`. Explore the workspace with
-`npx nx graph` or `npx nx show project web --web`.
+| Command                                               | What it does                                                               |
+| ----------------------------------------------------- | -------------------------------------------------------------------------- |
+| `npm start`                                           | Dev server on http://localhost:4200                                        |
+| `npm test`                                            | Unit tests: Vitest with coverage gates, and `cargo test`                   |
+| `npm run lint`                                        | ESLint (type-aware, 0 warnings), `cargo fmt --check`, `clippy -D warnings` |
+| `npm run typecheck`                                   | `ngc`/`tsc`, including templates, specs and the worker                     |
+| `npm run build`                                       | Production build with budgets (`.wasm` included)                           |
+| `npm run e2e` / `npm run e2e:all`                     | Playwright on Chromium / on Chromium, Firefox and WebKit                   |
+| **`npm run verify`**                                  | **Definition of Done: format, lint, typecheck, test, build, e2e**          |
+| `npx nx run market-producer-wasm:build`               | Compile the generator to `dist/libs/market/producer-wasm/*.wasm`           |
+| `npx nx test market-producer`                         | Includes the contract test that runs the compiled `.wasm`                  |
+| `npx nx test <project> -c no-coverage -- -t "<name>"` | One focused test                                                           |
 
 ## Architecture
 
+An Nx monorepo with a thin app shell. All logic lives in libraries whose dependencies are enforced
+by `type:*` / `scope:*` tags (`eslint.config.mjs`).
+
+```mermaid
+flowchart LR
+  subgraph main["Main thread (Angular, zoneless)"]
+    app["apps/web<br/>shell, routes"]
+    dash["market-feature-dashboard"]
+    set["market-feature-settings"]
+    ui["market-ui<br/>table, panel, alert, formatting"]
+    store["market-data-access<br/>MarketProducer signal store"]
+  end
+  subgraph worker["Web Worker"]
+    engine["market-producer<br/>engine, scheduler, Wasm adapter"]
+    wasm["market-producer-wasm<br/>Rust: PRNG + price model"]
+  end
+  domain["market-domain<br/>settings rules, update layout,<br/>accumulator, protocol"]
+  app --> dash & set
+  dash & set --> ui & store
+  store -- "start / pause / resume (runId)" --> engine
+  engine -- "cumulative snapshot per batch (runId)" --> store
+  engine -- "generate(n) → Int32Array view" --> wasm
+  store & engine & ui --> domain
 ```
-apps/web          thin shell: bootstrap, providers, lazy routes, global styles
-apps/web-e2e      Playwright e2e
-libs/<scope>/     domain · data-access · feature-* · ui        (scope = bounded context)
-libs/shared/      design-system · ui · util-*
-tools/            local Nx plugins (e.g. inferred `typecheck` target)
-```
 
-Dependencies flow `app → feature → ui / data-access → domain → util`. `domain`, `util` and
-`design-system` are framework-agnostic TypeScript. Rules are enforced by
-`@nx/enforce-module-boundaries` via `type:*` and `scope:*` tags (see `eslint.config.mjs`). Libraries
-are non-buildable and imported from source through `@tradeweb/*` path aliases.
+| Project                                             | Tags                                 | Responsibility                                                                                |
+| --------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `libs/market/producer-wasm`                         | `type:wasm`                          | Rust crate: SplitMix64 PRNG, per-instrument random walk, batches written to linear memory     |
+| `libs/market/domain`                                | `type:domain` (framework-free)       | Symbols, record layout, settings rules and validation, metric accumulator, worker protocol    |
+| `libs/market/producer`                              | `type:data-access`, `runtime:worker` | Worker engine: Wasm loader/adapter, drift-compensating scheduler, run lifecycle, aggregation  |
+| `libs/market/data-access`                           | `type:data-access`                   | Root `MarketProducer` store: one worker, commands, runId guard, rAF conflation, status/errors |
+| `libs/market/feature-dashboard`, `feature-settings` | `type:feature`                       | Routed pages (`/dashboard`, `/settings`)                                                      |
+| `libs/market/ui`                                    | `type:ui`                            | Presentational table, producer panel, error alert, number formatting                          |
+| `libs/shared/design-system`                         | `type:design-system`                 | `--tw-*` CSS tokens with light and dark themes                                                |
 
-## Quality gates
+All market projects also carry `scope:market`.
 
-| Gate        | Where                                  | Policy                                                                         |
-| ----------- | -------------------------------------- | ------------------------------------------------------------------------------ |
-| Formatting  | Prettier, `.editorconfig`              | `nx format:check` in CI. Pre-commit formats staged files                       |
-| Lint        | `eslint.config.mjs`                    | strict type-checked TS, Angular, template a11y, Vitest, boundaries; 0 warnings |
-| Types       | `tsconfig.base.json`, Angular compiler | `strict`, `strictTemplates`, `noUncheckedIndexedAccess`, …                     |
-| Unit tests  | Vitest 5 + Analog (jsdom, zoneless)    | coverage ≥ 85% statements, 80% branches, 85% functions, 85% lines per project  |
-| Bundle size | `apps/web/project.json`                | initial ≤ 500 kB (warn) / 1 MB (error); component CSS ≤ 4 / 8 kB               |
-| E2E         | Playwright + `@axe-core/playwright`    | WCAG 2.2 AA, fails on console errors/uncaught exceptions                       |
-| CI          | `.github/workflows/ci.yml`             | `nx affected` for lint, typecheck, test, build, e2e on 3 browsers              |
+## Design decisions and trade-offs
+
+- **Tiny C ABI instead of wasm-bindgen.** The crate exports four functions (`abi_version`, `init`,
+  `generate`, `buffer_ptr`). JS reads the records through an `Int32Array` view of Wasm memory:
+  no glue code, no copies, a 20 KB module. The cost is a hand-written ABI, so the layout is
+  versioned (`abi_version`) and checked by a contract test on the compiled module.
+- **No `rand`.** SplitMix64 is a few lines and is seeded from `crypto.getRandomValues` (fixed seeds
+  in tests), so generation is deterministic and testable, and `getrandom` needs no Wasm setup.
+- **Metrics in the worker, cumulative snapshots to the UI.** The worker folds every record into
+  O(instruments) state straight from Wasm memory and posts one snapshot per batch. Because
+  snapshots are cumulative, the store keeps only the latest one per animation frame and no trade is
+  ever lost from volume or VWAP. No event history is kept.
+- **Exact money.** Prices are integer cents. Σ(price × qty) stays in a float64 integer while it is
+  provably exact and is folded into a `bigint` before it could lose precision; volume has about
+  28 years of headroom at the maximum rate. Rounding happens only in the formatter.
+- **`runId` on every command and event.** The store drops events from other runs and the engine
+  ignores stale commands, so a late snapshot can never overwrite a new run.
+- **One producer for the app's lifetime**, created by an app initializer (so a deep link to
+  `/settings` starts it too). Apply starts a new run in the same worker; a failure terminates the
+  worker and Retry starts exactly one replacement. The worker factory is a DI token, so tests count
+  workers.
+- **Pause stops the scheduler; resume re-baselines it**, so the paused interval generates nothing.
+  An overrunning batch skips missed slots instead of queueing them.
+- **Signal Forms** for settings, bound to a local draft. The validation rules live in the domain and
+  are reused by the worker as defense in depth. Apply is the only path to the producer.
+- **No virtualization.** At most 50 rows, so a semantic `<table>` with fixed column widths and
+  `tabular-nums` is cheaper and more accessible than a virtual list.
+- **The `.wasm` is a plain asset**, fetched relative to the worker script, so it works under any
+  base href. It is fetched with `cache: 'no-cache'` because its name is not content-hashed.
+- **GitHub Pages via Actions.** Pages has no SPA rewrites, so the build adds `dashboard.html`,
+  `settings.html` and a `404.html` fallback. Unit tests and the production build gate deployment;
+  lint and three-browser e2e run in CI in parallel and don't, to keep push-to-live under 2 minutes.
+
+## Testing
+
+| Layer           | Tooling                               | Covers                                                                                                           |
+| --------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Rust generator  | `cargo test`                          | exact batch sizes, invariants over many seeded batches, bounded steps, state continuity, determinism, reset      |
+| Wasm contract   | Vitest + compiled `.wasm`             | the same properties through the real ABI, plus ABI and trap handling                                             |
+| Domain          | Vitest                                | worked example, zero denominators, isolation, repeats in a batch, 2⁵³ precision, settings boundaries             |
+| Worker engine   | Vitest, fake clock and generator      | scheduling without drift, overrun skipping, pause/resume, stale commands, invalid settings                       |
+| Store and pages | Vitest, zoneless TestBed, fake worker | rAF conflation, runId guard, Apply reset, errors and Retry, cleanup, one producer across navigation              |
+| End to end      | Playwright, 3 browsers, axe           | real worker + Wasm: streaming, pause across navigation, Apply, invalid form, broken Wasm + Retry; light and dark |
+
+Unit tests never wait in real time: the clock, scheduler, seed and worker factory are injected and
+timers are faked. Coverage gates: 85 % statements, 80 % branches, 85 % functions and lines per
+project. Test titles carry the requirement ids they prove (for example `(R26)`).
+
+## Performance
+
+Measured on the production build in Chrome at the maximum settings (50 instruments, 1,000 updates
+every 50 ms = **20,000 updates/s**, measured 20,000/s):
+
+- The worker is about 0.5 % busy (~0.23 ms per 1,000-update batch).
+- On the main thread there are no long tasks or long animation frames over 50 ms; DOM text updates
+  take under 1 % of the time; scrolling stays at 16.7 ms frames; CLS is 0.
+- Typing in the settings form at that rate has an input delay of at most 2 ms.
+- Initial JS is about 69 kB over the wire; the worker is 8 kB and the Wasm module 20 KB.
+
+## Limitations and next steps
+
+- Settings are not persisted across reloads (not required).
+- Field errors are announced on a failed Apply (focus moves to the field). A throttled polite live
+  region could also announce errors on blur.
+- The price model is a bounded random walk, not an exchange model; there is no order matching.
+- A low-severity Dependabot alert for `minimatch` is dev-only and pinned by Nx; it will go away
+  with an Nx update.
+- Next: an `OffscreenCanvas` sparkline per row, and a WebSocket transport behind the same protocol.
 
 ## AI-assisted development
 
-Agent instructions are versioned with the code:
-
-- `AGENTS.md`: canonical guide (working agreement, commands, architecture, performance playbook)
-- `CLAUDE.md`, `.github/copilot-instructions.md`: pointers to `AGENTS.md`
-- `.github/instructions/*.instructions.md`: path-scoped rules (Angular, unit tests, e2e, styles)
-- `.agents/skills`, `.github/skills`: Nx and modern-web-guidance skills
-- `.mcp.json`, `.vscode/mcp.json`, `.codex/config.toml`: Nx MCP server (`npx nx mcp`)
+Agent instructions are versioned with the code. [`AGENTS.md`](AGENTS.md) is the canonical guide;
+`.github/instructions/*.instructions.md` holds path-scoped rules (Angular, Rust, unit tests, e2e,
+styles), and `.agents/skills` / `.github/skills` the Nx and modern-web-guidance skills.
