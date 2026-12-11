@@ -1,20 +1,28 @@
 import { expect, test } from './support/fixtures';
 
 test.describe('app shell', () => {
-  test.beforeEach(async ({ page }) => {
+  test('opens the dashboard by default', async ({ page }) => {
     await page.goto('/');
+
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page).toHaveTitle('Market dashboard · TradeWeb');
+    await expect(page.getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
   });
 
-  test('boots with document title and main landmark', async ({ page }) => {
-    await expect(page).toHaveTitle('TradeWeb');
-    await expect(page.getByRole('main')).toBeAttached();
-  });
+  for (const { path, heading } of [
+    { path: '/dashboard', heading: 'Market dashboard' },
+    { path: '/settings', heading: 'Producer settings' },
+  ]) {
+    test(`${path} has no WCAG 2.2 AA violations`, async ({ page, makeAxeBuilder }) => {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
 
-  test('has no WCAG 2.2 AA violations', async ({ page, makeAxeBuilder }) => {
-    await expect(page.getByRole('main')).toBeAttached();
+      const { violations } = await makeAxeBuilder().analyze();
 
-    const { violations } = await makeAxeBuilder().analyze();
-
-    expect(violations).toEqual([]);
-  });
+      expect(violations).toEqual([]);
+    });
+  }
 });

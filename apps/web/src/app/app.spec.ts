@@ -1,32 +1,70 @@
-import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { Router } from '@angular/router';
+import { MarketProducer } from '@tradeweb/market-data-access';
+import {
+  FakeProducerWorkers,
+  provideFakeProducerWorkers,
+} from '@tradeweb/market-data-access/testing';
 import { App } from './app';
 import { appConfig } from './app.config';
 
-@Component({ template: '<h1>Routed page</h1>' })
-class RoutedPage {}
-
 describe('App', () => {
-  it('bootstraps with the real application config', async () => {
-    TestBed.configureTestingModule({ providers: appConfig.providers });
-    const fixture = TestBed.createComponent(App);
+  let workers: FakeProducerWorkers;
 
-    await fixture.whenStable();
-
-    expect((fixture.nativeElement as HTMLElement).querySelector('main')).not.toBeNull();
-  });
-
-  it('renders routed content inside the main landmark', async () => {
+  async function bootstrap(url: string) {
     TestBed.configureTestingModule({
-      providers: [provideRouter([{ path: '', component: RoutedPage }])],
+      providers: [...appConfig.providers, ...provideFakeProducerWorkers(workers)],
     });
     const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    const host = fixture.nativeElement as HTMLElement;
+    const navigate = async (target: string) => {
+      await router.navigateByUrl(target);
+      await fixture.whenStable();
+    };
+    await navigate(url);
+    return { host, router, navigate, producer: TestBed.inject(MarketProducer) };
+  }
 
-    await TestBed.inject(Router).navigateByUrl('/');
-    await fixture.whenStable();
+  beforeEach(() => {
+    workers = new FakeProducerWorkers();
+  });
 
-    const main = (fixture.nativeElement as HTMLElement).querySelector('main');
-    expect(main?.querySelector('h1')?.textContent).toBe('Routed page');
+  it('opens the dashboard by default', async () => {
+    const { host, router } = await bootstrap('/');
+
+    expect(router.url).toBe('/dashboard');
+    expect(host.querySelector('main h1')?.textContent).toBe('Market dashboard');
+    expect(host.querySelector('a[aria-current="page"]')?.textContent).toBe('Dashboard');
+  });
+
+  it('starts the producer on a deep link to the settings page (R23)', async () => {
+    const { host } = await bootstrap('/settings');
+
+    expect(host.querySelector('main h1')?.textContent).toBe('Producer settings');
+    expect(host.querySelector('a[aria-current="page"]')?.textContent).toBe('Settings');
+    expect(workers.created).toHaveLength(1);
+    expect(workers.latest.commands).toEqual([expect.objectContaining({ type: 'start', runId: 1 })]);
+  });
+
+  it('keeps one producer and its paused run across navigation (R20, R21)', async () => {
+    const { navigate, producer } = await bootstrap('/dashboard');
+    workers.latest.emit({ type: 'started', runId: 1 });
+    producer.pause();
+
+    await navigate('/settings');
+    await navigate('/dashboard');
+    await navigate('/settings');
+
+    expect(workers.created).toHaveLength(1);
+    expect(workers.latest.terminated).toBe(false);
+    expect(producer.runId()).toBe(1);
+    expect(producer.status()).toBe('paused');
+  });
+
+  it('redirects unknown URLs to the dashboard', async () => {
+    const { router } = await bootstrap('/nowhere');
+
+    expect(router.url).toBe('/dashboard');
   });
 });

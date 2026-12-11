@@ -18,6 +18,11 @@
           {
             "glob": "**/*",
             "input": "apps/web/public"
+          },
+          {
+            "glob": "market-producer.wasm",
+            "input": "dist/libs/market/producer-wasm",
+            "output": "wasm"
           }
         ],
         "styles": ["apps/web/src/styles.css"]
@@ -43,7 +48,14 @@
           "extractLicenses": false,
           "sourceMap": true
         }
-      }
+      },
+      "dependsOn": [
+        "^build",
+        {
+          "projects": ["market-producer-wasm"],
+          "target": "build"
+        }
+      ]
     },
     "serve": {
       "continuous": true,
@@ -59,7 +71,13 @@
         "development": {
           "buildTarget": "web:build:development"
         }
-      }
+      },
+      "dependsOn": [
+        {
+          "projects": ["market-producer-wasm"],
+          "target": "build"
+        }
+      ]
     },
     "serve-static": {
       "continuous": true,

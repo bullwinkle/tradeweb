@@ -1,0 +1,56 @@
+:host {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-block-size: 100dvh;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tw-space-2) var(--tw-space-8);
+  padding: var(--tw-space-3) var(--tw-space-6);
+  border-block-end: var(--tw-border-width) solid var(--tw-border);
+  background: var(--tw-surface-1);
+}
+
+.brand {
+  font-size: var(--tw-font-size-lg);
+  font-weight: var(--tw-font-weight-bold);
+}
+
+ul {
+  display: flex;
+  gap: var(--tw-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  display: block;
+  padding: var(--tw-space-2) var(--tw-space-3);
+  border-radius: var(--tw-radius-1);
+  color: var(--tw-text);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  /* Not colour alone: the active page is also bold and underlined by a border. */
+  &[aria-current='page'] {
+    border-block-end: var(--tw-focus-ring-width) solid var(--tw-accent);
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    font-weight: var(--tw-font-weight-bold);
+  }
+}
+
+main {
+  inline-size: 100%;
+  max-inline-size: var(--tw-content-max-width);
+  margin-inline: auto;
+  padding: var(--tw-space-6);
+  box-sizing: border-box;
+}

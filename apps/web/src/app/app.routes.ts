@@ -1,4 +1,16 @@
-import { Route } from '@angular/router';
+import type { Route } from '@angular/router';
 
-/** Feature routes are lazy-loaded from `type:feature` libraries via `loadChildren`/`loadComponent`. */
-export const appRoutes: Route[] = [];
+/** Thin shell: every page is a lazy-loaded feature library. */
+export const appRoutes: Route[] = [
+  { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+  {
+    path: 'dashboard',
+    loadChildren: () =>
+      import('@tradeweb/market-feature-dashboard').then((m) => m.DASHBOARD_ROUTES),
+  },
+  {
+    path: 'settings',
+    loadChildren: () => import('@tradeweb/market-feature-settings').then((m) => m.SETTINGS_ROUTES),
+  },
+  { path: '**', redirectTo: 'dashboard' },
+];
