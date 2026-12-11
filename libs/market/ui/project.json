@@ -1,0 +1,10 @@
+{
+  "name": "market-ui",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/market/ui/src",
+  "prefix": "tw",
+  "projectType": "library",
+  "tags": ["type:ui", "scope:market"],
+  "// targets": "to see all targets run: nx show project market-ui --web",
+  "targets": {}
+}

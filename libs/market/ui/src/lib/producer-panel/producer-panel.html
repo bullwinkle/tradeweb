@@ -1,0 +1,39 @@
+<div class="summary">
+  <p class="status" role="status">
+    <span class="indicator" [attr.data-status]="status()"></span>
+    Producer {{ statusLabel() }} · run {{ runId() }}
+  </p>
+  @if (status() !== 'error') {
+    <button type="button" [disabled]="status() === 'initializing'" (click)="togglePause()">
+      {{ status() === 'paused' ? 'Resume' : 'Pause' }}
+    </button>
+  }
+</div>
+@if (error(); as error) {
+  <div class="error" role="alert">
+    <p>{{ error.message }}</p>
+    <button type="button" (click)="retryRequested.emit()">Retry</button>
+  </div>
+}
+<dl class="stats">
+  <div>
+    <dt>Instruments</dt>
+    <dd>{{ settings().instrumentCount }}</dd>
+  </div>
+  <div>
+    <dt>Batch</dt>
+    <dd>{{ settings().updatesPerBatch }} updates every {{ settings().batchIntervalMs }} ms</dd>
+  </div>
+  <div>
+    <dt>Nominal rate</dt>
+    <dd>{{ nominalRate() }} updates/s</dd>
+  </div>
+  <div>
+    <dt>Measured rate</dt>
+    <dd>{{ measuredRate() }} updates/s</dd>
+  </div>
+  <div>
+    <dt>Total updates</dt>
+    <dd>{{ total() }}</dd>
+  </div>
+</dl>

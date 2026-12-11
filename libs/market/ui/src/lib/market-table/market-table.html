@@ -1,0 +1,59 @@
+<div class="scroller" tabindex="0" role="region" [attr.aria-labelledby]="captionId">
+  <table>
+    <caption [id]="captionId">
+      {{
+        caption()
+      }}
+    </caption>
+    <colgroup>
+      <col class="symbol" />
+      <col span="5" />
+    </colgroup>
+    <thead>
+      <tr>
+        <th scope="col">Instrument</th>
+        <th scope="col">Last price</th>
+        <th scope="col">Spread</th>
+        <th scope="col">Volume</th>
+        <th scope="col">VWAP</th>
+        <th scope="col">Imbalance</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows(); track row.symbol) {
+        <tr>
+          <th scope="row">{{ row.symbol }}</th>
+          <td>
+            @if (row.lastPrice; as value) {
+              {{ value }}
+            } @else {
+              <tw-not-available />
+            }
+          </td>
+          <td>
+            @if (row.spread; as value) {
+              {{ value }}
+            } @else {
+              <tw-not-available />
+            }
+          </td>
+          <td>{{ row.volume }}</td>
+          <td>
+            @if (row.vwap; as value) {
+              {{ value }}
+            } @else {
+              <tw-not-available />
+            }
+          </td>
+          <td>
+            @if (row.imbalance; as value) {
+              {{ value }}
+            } @else {
+              <tw-not-available />
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

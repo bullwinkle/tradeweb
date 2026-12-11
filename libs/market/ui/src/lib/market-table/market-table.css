@@ -1,0 +1,75 @@
+:host {
+  /* Component tokens */
+  --tw-market-table-min-inline-size: 44rem;
+  --tw-market-table-max-block-size: 70dvh;
+  --tw-market-table-symbol-inline-size: 7rem;
+
+  display: block;
+  contain: content;
+}
+
+.scroller {
+  overflow: auto;
+  max-block-size: var(--tw-market-table-max-block-size);
+  border: var(--tw-border-width) solid var(--tw-border);
+  border-radius: var(--tw-radius-2);
+
+  &:focus-visible {
+    outline: var(--tw-focus-ring-width) solid var(--tw-focus-ring);
+    outline-offset: var(--tw-focus-ring-width);
+  }
+}
+
+table {
+  inline-size: 100%;
+  min-inline-size: var(--tw-market-table-min-inline-size);
+  /* Fixed layout: column widths never depend on the (changing) cell contents. */
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+caption {
+  padding: var(--tw-space-3) var(--tw-space-4);
+  text-align: start;
+  font-weight: var(--tw-font-weight-bold);
+}
+
+.symbol {
+  inline-size: var(--tw-market-table-symbol-inline-size);
+}
+
+th,
+td {
+  padding: var(--tw-space-2) var(--tw-space-4);
+  border-block-start: var(--tw-border-width) solid var(--tw-border);
+  white-space: nowrap;
+  text-align: end;
+}
+
+th:first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  text-align: start;
+  background: var(--tw-surface-0);
+}
+
+thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--tw-layer-sticky);
+  background: var(--tw-surface-1);
+  color: var(--tw-text-muted);
+  font-size: var(--tw-font-size-sm);
+  font-weight: var(--tw-font-weight-bold);
+
+  &:first-child {
+    z-index: var(--tw-layer-sticky-corner);
+    background: var(--tw-surface-1);
+  }
+}
+
+tbody th {
+  font-weight: var(--tw-font-weight-bold);
+}
