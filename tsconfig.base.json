@@ -21,7 +21,8 @@
     "noUncheckedIndexedAccess": true,
     "useUnknownInCatchVariables": true,
     "paths": {
-      "@tradeweb/market-domain": ["./libs/market/domain/src/index.ts"]
+      "@tradeweb/market-domain": ["./libs/market/domain/src/index.ts"],
+      "@tradeweb/market-producer": ["./libs/market/producer/src/index.ts"]
     }
   },
   "angularCompilerOptions": {
