@@ -7,6 +7,9 @@
 /.playwright-mcp
 package-lock.json
 
+# Task spec, kept verbatim as received
+/docs/requirements.md
+
 # Vendored agent skills (managed by their installers)
 /.agents/skills
 /.github/skills
