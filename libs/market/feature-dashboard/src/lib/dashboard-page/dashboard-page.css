@@ -1,0 +1,8 @@
+:host {
+  display: grid;
+  gap: var(--tw-space-6);
+}
+
+h1 {
+  margin: 0;
+}

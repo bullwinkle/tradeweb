@@ -1,0 +1,16 @@
+<h1>Market dashboard</h1>
+<tw-producer-panel
+  [status]="producer.status()"
+  [runId]="producer.runId()"
+  [settings]="producer.settings()"
+  [totalUpdates]="producer.snapshot().totalUpdates"
+  [updatesPerSecond]="producer.updatesPerSecond()"
+  [error]="producer.error()"
+  (pauseRequested)="producer.pause()"
+  (resumeRequested)="producer.resume()"
+  (retryRequested)="producer.retry()"
+/>
+<tw-market-table
+  caption="Instrument metrics since the run started"
+  [instruments]="producer.snapshot().instruments"
+/>

@@ -1,0 +1,10 @@
+{
+  "name": "market-feature-dashboard",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/market/feature-dashboard/src",
+  "prefix": "tw",
+  "projectType": "library",
+  "tags": ["type:feature", "scope:market"],
+  "// targets": "to see all targets run: nx show project market-feature-dashboard --web",
+  "targets": {}
+}
