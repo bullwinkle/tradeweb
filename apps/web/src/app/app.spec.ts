@@ -47,7 +47,7 @@ describe('App', () => {
     expect(workers.latest.commands).toEqual([expect.objectContaining({ type: 'start', runId: 1 })]);
   });
 
-  it('keeps one producer and its paused run across navigation (R20, R21)', async () => {
+  it('keeps one producer and its paused run across navigation (R24, R25)', async () => {
     const { navigate, producer } = await bootstrap('/dashboard');
     workers.latest.emit({ type: 'started', runId: 1 });
     producer.pause();
