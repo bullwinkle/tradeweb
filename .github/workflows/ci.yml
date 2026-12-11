@@ -33,6 +33,12 @@ jobs:
 
       - run: npm ci
 
+      # Installs the channel, wasm32 target and components pinned in rust-toolchain.toml,
+      # and caches ~/.cargo plus the crate's target/ dir.
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          rust-src-dir: libs/market/producer-wasm
+
       # Sets NX_BASE / NX_HEAD for `nx affected`
       - uses: nrwl/nx-set-shas@v5
 
