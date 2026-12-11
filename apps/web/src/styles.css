@@ -37,6 +37,16 @@
     outline-offset: var(--tw-focus-ring-width);
   }
 
+  input {
+    padding: var(--tw-space-2) var(--tw-space-3);
+    border: var(--tw-border-width) solid var(--tw-text-muted);
+    border-radius: var(--tw-radius-1);
+    background: var(--tw-surface-0);
+    color: inherit;
+    font: inherit;
+    font-size: max(1rem, 1em);
+  }
+
   button {
     padding: var(--tw-space-2) var(--tw-space-4);
     border: var(--tw-border-width) solid var(--tw-accent);

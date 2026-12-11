@@ -1,6 +1,50 @@
 <h1>Producer settings</h1>
-<p>
-  Run {{ producer.runId() }}: {{ producer.settings().instrumentCount }} instruments,
-  {{ producer.settings().updatesPerBatch }} updates every
-  {{ producer.settings().batchIntervalMs }} ms.
+<p class="intro">
+  Changes take effect only when you apply them. Applying starts a new run: values and totals reset,
+  and a paused producer resumes.
 </p>
+<p class="active">
+  Active run {{ runId() }}: {{ active().instrumentCount }} instruments,
+  {{ active().updatesPerBatch }} updates every {{ active().batchIntervalMs }} ms.
+</p>
+
+<form [formRoot]="settingsForm">
+  @for (field of fields; track field.name) {
+    @let state = field.tree();
+    @let showError = state.touched() && state.invalid();
+    <div class="field">
+      <label [for]="field.id">{{ field.label }}</label>
+      <span class="hint" [id]="field.hintId">{{ field.hint }}</span>
+      <input
+        type="number"
+        inputmode="numeric"
+        [id]="field.id"
+        [formField]="field.tree"
+        [attr.aria-invalid]="showError"
+        [attr.aria-describedby]="showError ? `${field.hintId} ${field.errorId}` : field.hintId"
+      />
+      @if (showError) {
+        <p class="error" [id]="field.errorId">
+          Error: {{ state.errors()[0]?.message ?? parseErrorMessage }}
+        </p>
+      }
+    </div>
+  }
+
+  <p class="rate">
+    Nominal rate:
+    @if (draftRate(); as rate) {
+      {{ rate }} updates/s across all instruments
+    } @else {
+      <tw-not-available />
+    }
+  </p>
+
+  <div class="actions">
+    <button type="submit">Apply</button>
+    <button type="button" class="secondary" (click)="discardChanges()">Discard changes</button>
+    <button type="button" class="secondary" (click)="restoreDefaults()">Restore defaults</button>
+  </div>
+</form>
+
+<p class="applied" role="status">{{ appliedMessage() }}</p>

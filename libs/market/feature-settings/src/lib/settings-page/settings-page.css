@@ -1,8 +1,67 @@
 :host {
+  --tw-settings-input-inline-size: 10rem;
+
   display: grid;
-  gap: var(--tw-space-6);
+  gap: var(--tw-space-4);
+  max-inline-size: var(--tw-content-max-width);
 }
 
-h1 {
+h1,
+p {
   margin: 0;
+}
+
+.intro,
+.hint {
+  color: var(--tw-text-muted);
+}
+
+form {
+  display: grid;
+  gap: var(--tw-space-6);
+  justify-items: start;
+}
+
+.field {
+  display: grid;
+  gap: var(--tw-space-1);
+}
+
+label {
+  font-weight: var(--tw-font-weight-bold);
+}
+
+.hint {
+  font-size: var(--tw-font-size-sm);
+}
+
+input {
+  inline-size: var(--tw-settings-input-inline-size);
+
+  &[aria-invalid='true'] {
+    border-color: var(--tw-danger);
+    background: var(--tw-danger-surface);
+  }
+}
+
+.error {
+  color: var(--tw-danger);
+  font-size: var(--tw-font-size-sm);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tw-space-3);
+}
+
+.secondary {
+  background: transparent;
+  color: var(--tw-accent);
+}
+
+@media (forced-colors: active) {
+  input[aria-invalid='true'] {
+    border-style: dashed;
+  }
 }
