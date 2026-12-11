@@ -84,14 +84,15 @@
       padding: var(--tw-space-2);
     }
 
-    > div:nth-child(2),
-    > div:nth-child(3) {
-      display: none;
-    }
-
     dd {
       font-size: var(--tw-font-size-md);
     }
+  }
+}
+
+@container (width < 32rem) {
+  .stats {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

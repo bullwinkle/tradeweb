@@ -72,6 +72,7 @@
 
   /* Layout */
   --tw-content-max-width: 100rem;
+  --tw-chart-panel-block-size: 20rem;
 
   /* Effects */
   --tw-opacity-disabled: 0.6;

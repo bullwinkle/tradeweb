@@ -37,6 +37,13 @@ async function volume(page: Page, symbol: string): Promise<number> {
   return Number(text?.replaceAll(',', ''));
 }
 
+function bounds(locator: Locator) {
+  return locator.evaluate((element) => {
+    const { top, left, right, bottom } = element.getBoundingClientRect();
+    return { top, left, right, bottom };
+  });
+}
+
 test.describe('market producer', () => {
   test('streams metrics computed from the Wasm generator (R4, R12, R28, R33)', async ({
     page,
@@ -54,7 +61,7 @@ test.describe('market producer', () => {
     await expectAccessibleInBothSchemes(page, makeAxeBuilder);
   });
 
-  test('fits the dashboard to the viewport with only the table scrolling (R37)', async ({
+  test('reflows every dashboard panel without hiding content or trapping page scroll (R37)', async ({
     page,
   }) => {
     await page.goto('/settings');
@@ -65,38 +72,101 @@ test.describe('market producer', () => {
     await page.getByRole('link', { name: 'Dashboard' }).click();
     await expect(page.getByRole('rowheader')).toHaveCount(50);
     const table = page.getByRole('region', { name: 'Instrument metrics since the run started' });
+    const price = page.getByRole('region', { name: 'Price analysis' });
+    const book = page.getByRole('region', { name: 'Order-book pressure' });
     const main = page.getByRole('main');
 
-    for (const [width, height] of [
-      [1440, 900],
-      [1280, 720],
-      [768, 600],
-      [390, 844],
-      [844, 390],
+    for (const [width, height, layout] of [
+      [1440, 900, 'sidebar'],
+      [1280, 720, 'sidebar'],
+      [1024, 768, 'row'],
+      [768, 1024, 'row'],
+      [390, 844, 'stack'],
+      [320, 568, 'stack'],
+      [844, 390, 'row'],
+      [1440, 600, 'row'],
     ] as const) {
       await page.setViewportSize({ width, height });
       await expect
-        .poll(() =>
-          main.evaluate((element) => ({
-            documentOverflow: document.documentElement.scrollHeight - window.innerHeight,
-            documentWidthOverflow: document.documentElement.scrollWidth - window.innerWidth,
-            mainOverflow: element.scrollHeight - element.clientHeight,
-          })),
+        .poll(
+          async () => {
+            const [p, b, t] = await Promise.all([bounds(price), bounds(book), bounds(table)]);
+            if (
+              t.right <= p.left &&
+              Math.abs(t.top - p.top) < 1 &&
+              Math.abs(p.left - b.left) < 1 &&
+              p.bottom <= b.top
+            )
+              return 'sidebar';
+            if (
+              p.right <= b.left &&
+              Math.abs(p.top - b.top) < 1 &&
+              Math.max(p.bottom, b.bottom) <= t.top
+            )
+              return 'row';
+            if (Math.abs(p.left - b.left) < 1 && p.bottom <= b.top && b.bottom <= t.top)
+              return 'stack';
+            return 'overlap';
+          },
+          { message: `${width} x ${height}: ${layout} layout` },
         )
-        .toEqual({ documentOverflow: 0, documentWidthOverflow: 0, mainOverflow: 0 });
+        .toBe(layout);
+
+      for (const text of [
+        'MARKET LAB · SIMULATED DATA',
+        'MARKET OVERVIEW',
+        'Live signals. Every trade accounted for.',
+        'Instruments',
+        'Batch',
+        'Nominal rate',
+        'Measured rate',
+        'Total updates',
+        'LIVE BOOK',
+        'Recent sampled prices · horizontal axis: run updates',
+        'Latest quote · not trading volume',
+      ]) {
+        await expect(page.getByText(text, { exact: true })).toBeVisible();
+      }
+      for (const panel of [price, book]) {
+        await expect(panel.getByRole('img')).toBeVisible();
+        await expect
+          .poll(() =>
+            panel.getByRole('img').evaluate((element) => {
+              const parent = element.parentElement;
+              return (
+                parent !== null &&
+                element.clientHeight >= 60 &&
+                element.clientHeight <= parent.clientHeight + 1 &&
+                element.clientWidth <= parent.clientWidth + 1
+              );
+            }),
+          )
+          .toBe(true);
+      }
       await expect
-        .poll(() =>
-          table.evaluate(
-            (element) => element.clientHeight > 80 && element.scrollHeight > element.clientHeight,
-          ),
-        )
-        .toBe(true);
+        .poll(() => main.evaluate((element) => element.scrollHeight - element.clientHeight))
+        .toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+
+      expect(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight)).toBe(
+        layout !== 'sidebar',
+      );
+      expect(await table.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(
+        layout === 'sidebar',
+      );
     }
 
+    await page.setViewportSize({ width: 1440, height: 900 });
     await table.press('End');
     await expect.poll(() => table.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
     expect(await main.evaluate((element) => element.scrollTop)).toBe(0);
-    await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await table.scrollIntoViewIfNeeded();
+    const scrollBefore = await page.evaluate(() => scrollY);
+    await table.hover();
+    await page.mouse.wheel(0, 250);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(scrollBefore);
   });
 
   test('shows live price and book charts with an accessible instrument selector (R12, R37)', async ({

@@ -16,7 +16,7 @@
 .scroller {
   overflow: auto;
   min-block-size: 0;
-  overscroll-behavior: contain;
+  overscroll-behavior-inline: contain;
   border: var(--tw-border-width) solid var(--tw-border);
   border-radius: var(--tw-radius-3);
 

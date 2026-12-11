@@ -316,9 +316,10 @@ runs in the worker, so the main thread's rendering can't delay generation and vi
 - Semantic `<table>` with `caption`, `th scope`, fixed column widths and `tabular-nums` (no layout
   shift as digits change).
 - No virtualization: at most 50 rows, far below the ~200-row threshold in `AGENTS.md`.
-- The shell uses `100dvh` and `minmax(0, 1fr)`; a min-size-zero sizing chain gives the table the
-  remaining dashboard height. Only its keyboard-focusable region scrolls, horizontally on narrow
-  screens and vertically for long tables. Settings retains its own main-content scrolling.
+- At viewport width ≥ 80rem and height ≥ 44rem, the shell fills `100dvh`. A min-size-zero grid
+  places the table on the left and stacked charts on the right. Only the table scrolls vertically.
+  Smaller or shorter viewports use natural document scrolling, with charts above the table; table
+  rows expand into the document, retaining horizontal scrolling and keyboard access.
 - Modular Chart.js provides canvas plots, axes, responsive sizing and tooltips rather than a custom
   drawing engine (MIT dependency; no wrapper). `MarketCharts` owns two plots: selected-instrument
   last price versus run VWAP, and the latest per-instrument book imbalance. Currency values remain
@@ -329,8 +330,10 @@ runs in the worker, so the main thread's rendering can't delay generation and vi
   or animations. A run/selection change clears sampled history immediately. Navigation destroys
   charts and cancels pending draws; returning starts a fresh local chart, not a new producer.
 - Both charts have accessible descriptions and textual legends; the table supplies exact metrics
-  and neither chart is a live region. Below 45rem chart-container width only price action is shown.
-  Below 35rem viewport height charts are hidden so the controls and table remain usable.
+  and neither chart is a live region. At chart-container width ≥ 42rem the panels form a row;
+  below that they stack. Flow layouts reserve 20rem per chart panel, and canvas size containment
+  prevents its intrinsic dimensions from growing the grid during resizes. No charts, stats, legends
+  or labels are hidden on small screens; stats also stack on narrow phones.
 - Measured updates/s: a trailing 1-second window computed in the worker (domain `RateMeter`).
 - Performance check (production build, Chrome trace, maximum settings 50 × 1,000 every 50 ms,
   after filling the chart buffers): 160,000 updates in 8 seconds of table scrolling. Longest of
@@ -362,15 +365,15 @@ human-readable message and a **Retry** action, on both pages, and terminates the
 
 The full table (R-id → implementation → test) is in § 16. Strategy:
 
-| Layer          | Tooling                                                 | What                                                                                                                                                          |
-| -------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rust generator | `cargo test`                                            | batch sizes, invariants over many seeded batches, continuity/bounded steps, determinism, reset                                                                |
-| Wasm contract  | Vitest (node) executing the built `.wasm`               | ABI version, layout, invariants through the real binary; `test` depends on the Wasm `build`                                                                   |
-| Domain         | Vitest (node)                                           | worked example, zero denominators, before-data, isolation, repeats in a batch, precision/headroom, settings boundaries (`it.each`)                            |
-| Engine         | Vitest (node) + fake timers + fake generator            | pause/resume keeps totals and generates nothing while paused, stale commands, overrun skip, errors                                                            |
-| Store          | Vitest (jsdom) + DI fake worker factory                 | stale events dropped, Apply resets and starts a paused producer, rAF conflation, errors + Retry, cleanup                                                      |
-| Features/UI    | Vitest + TestBed + `RouterTestingHarness`               | rendering, formatting, Pause/Resume, validation, Apply, single producer; chart throttle, bounded history, run/selection reset and cleanup                     |
-| E2E            | Playwright, real worker + Wasm, Chromium/Firefox/WebKit | streaming, pause/navigation, Apply, invalid form, Wasm failure + Retry; live chart selection, table-only scrolling at five viewport sizes; axe in both themes |
+| Layer          | Tooling                                                 | What                                                                                                                                                                         |
+| -------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rust generator | `cargo test`                                            | batch sizes, invariants over many seeded batches, continuity/bounded steps, determinism, reset                                                                               |
+| Wasm contract  | Vitest (node) executing the built `.wasm`               | ABI version, layout, invariants through the real binary; `test` depends on the Wasm `build`                                                                                  |
+| Domain         | Vitest (node)                                           | worked example, zero denominators, before-data, isolation, repeats in a batch, precision/headroom, settings boundaries (`it.each`)                                           |
+| Engine         | Vitest (node) + fake timers + fake generator            | pause/resume keeps totals and generates nothing while paused, stale commands, overrun skip, errors                                                                           |
+| Store          | Vitest (jsdom) + DI fake worker factory                 | stale events dropped, Apply resets and starts a paused producer, rAF conflation, errors + Retry, cleanup                                                                     |
+| Features/UI    | Vitest + TestBed + `RouterTestingHarness`               | rendering, formatting, Pause/Resume, validation, Apply, single producer; chart throttle, bounded history, run/selection reset and cleanup                                    |
+| E2E            | Playwright, real worker + Wasm, Chromium/Firefox/WebKit | streaming, pause/navigation, Apply, invalid form, Wasm failure + Retry; chart selection, three layouts at eight viewport sizes, table/document scrolling; axe in both themes |
 
 No test waits on real time: clocks, schedulers, frames and the worker factory are injectable.
 
@@ -436,7 +439,7 @@ browsers).
 | R34     | integer cents end to end; rounding only in `format.ts`                                                                          | `format.spec.ts`; "keeps VWAP exact …" (two precision tests)                                                                                                                                                                  |
 | R35     | `MarketAccumulator` keeps O(instruments) state; Rust reuses one buffer                                                          | by construction; `keeps_the_buffer_address_stable_across_batches`                                                                                                                                                             |
 | R36     | one cumulative snapshot per batch; rAF conflation (`#queue`)                                                                    | "starts a run and emits one cumulative snapshot per batch"; "renders only the latest of several snapshots received within one frame"                                                                                          |
-| R37     | metrics in the worker, conflated rendering, bounded charts, viewport sizing (§ 12)                                              | `market-charts.spec` (draw throttle); `market.spec` (viewport fit, chart selection); maximum-load DevTools trace (§ 12)                                                                                                       |
+| R37     | metrics in the worker, conflated rendering, bounded charts, responsive sizing (§ 12)                                            | `market-charts.spec` (draw throttle); `market.spec` (responsive layouts, scrolling, chart selection); maximum-load DevTools trace (§ 12)                                                                                      |
 | R38     | `ProducerFailure` codes (§ 13); `ui/producer-error-alert`; Retry                                                                | `market-producer.spec.ts` "errors"; `load-market-generator.spec.ts`; `wasm-generator.spec.ts` ABI checks; `producer-error-alert.spec.ts`; Retry in both page specs; e2e broken Wasm                                           |
 | R39     | store `#fail`, `#terminateWorker`, `DestroyRef`; scheduler `stop()`; Rust `init` replaces state                                 | "terminates the worker and cancels the pending frame when the app is destroyed"; "reports a failed run and terminates its worker"; "stops ticking when stopped, …"; `init_rejects_invalid_instrument_counts_and_clears_state` |
 | R40–R43 | the tests above (R5–R11, R16; R17–R22; R15, R26; R30, R32)                                                                      |                                                                                                                                                                                                                               |

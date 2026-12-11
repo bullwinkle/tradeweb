@@ -1,7 +1,12 @@
 :host {
   flex: 1;
   display: grid;
-  grid-template-rows: auto auto minmax(0, 0.9fr) minmax(0, 1.1fr);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'heading'
+    'producer'
+    'charts'
+    'table';
   gap: var(--tw-space-3);
   min-block-size: 0;
   min-inline-size: 0;
@@ -13,10 +18,26 @@ h1 {
 }
 
 .page-heading {
+  grid-area: heading;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--tw-space-3);
+}
+
+tw-producer-panel {
+  grid-area: producer;
+}
+
+tw-market-charts {
+  --tw-market-chart-min-block-size: var(--tw-chart-panel-block-size);
+
+  grid-area: charts;
+}
+
+tw-market-table {
+  grid-area: table;
 }
 
 .eyebrow,
@@ -26,19 +47,17 @@ h1 {
   font-size: var(--tw-font-size-sm);
 }
 
-@media (width < 40rem), (height < 40rem) {
-  .eyebrow,
-  .page-note {
-    display: none;
+@media (width >= 80rem) and (height >= 44rem) {
+  :host {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas:
+      'heading heading'
+      'producer producer'
+      'table charts';
   }
 
-  @media (height < 35rem) {
-    :host {
-      grid-template-rows: auto auto minmax(0, 1fr);
-    }
-
-    tw-market-charts {
-      display: none;
-    }
+  tw-market-charts {
+    --tw-market-chart-min-block-size: 0;
   }
 }

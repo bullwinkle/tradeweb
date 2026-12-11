@@ -1,7 +1,7 @@
 :host {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  block-size: 100dvh;
+  min-block-size: 100dvh;
 }
 
 header {
@@ -74,7 +74,6 @@ main {
   flex-direction: column;
   min-block-size: 0;
   min-inline-size: 0;
-  overflow: auto;
   inline-size: 100%;
   max-inline-size: var(--tw-content-max-width);
   margin-inline: auto;
@@ -86,6 +85,16 @@ router-outlet {
   display: none;
 }
 
+@media (width >= 80rem) and (height >= 44rem) {
+  :host {
+    block-size: 100dvh;
+  }
+
+  main {
+    overflow: auto;
+  }
+}
+
 @media (width < 40rem) {
   header {
     gap: var(--tw-space-3);
@@ -94,9 +103,5 @@ router-outlet {
 
   main {
     padding: var(--tw-space-3);
-  }
-
-  .environment {
-    display: none;
   }
 }
