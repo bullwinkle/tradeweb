@@ -10,7 +10,7 @@ import {
   type SettingsDraft,
   validateSettings,
 } from '@tradeweb/market-domain';
-import { formatCount, NotAvailable } from '@tradeweb/market-ui';
+import { formatCount, NotAvailable, ProducerErrorAlert } from '@tradeweb/market-ui';
 import { PARSE_ERROR_MESSAGE, settingsSchema, toDraft } from '../settings-form';
 
 const FIELD_TEXT: Readonly<Record<SettingName, { label: string; unit: string }>> = {
@@ -25,7 +25,7 @@ const FIELD_TEXT: Readonly<Record<SettingName, { label: string; unit: string }>>
  */
 @Component({
   selector: 'tw-settings-page',
-  imports: [FormField, FormRoot, NotAvailable],
+  imports: [FormField, FormRoot, NotAvailable, ProducerErrorAlert],
   templateUrl: './settings-page.html',
   styleUrl: './settings-page.css',
 })
@@ -49,6 +49,8 @@ export class SettingsPage {
 
   protected readonly parseErrorMessage = PARSE_ERROR_MESSAGE;
   protected readonly runId = this.#producer.runId;
+  protected readonly status = this.#producer.status;
+  protected readonly error = this.#producer.error;
   protected readonly active = this.#producer.settings;
 
   protected readonly fields = SETTING_NAMES.map((name) => {
@@ -86,6 +88,11 @@ export class SettingsPage {
 
   protected restoreDefaults(): void {
     this.settingsForm().value.set(toDraft(DEFAULT_SETTINGS));
+  }
+
+  /** Restarts the active settings; the draft is kept. */
+  protected retry(): void {
+    this.#producer.retry();
   }
 
   /** Runs only for a valid form; the domain check turns the draft into typed settings. */

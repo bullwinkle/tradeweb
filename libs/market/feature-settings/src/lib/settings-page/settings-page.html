@@ -4,9 +4,12 @@
   and a paused producer resumes.
 </p>
 <p class="active">
-  Active run {{ runId() }}: {{ active().instrumentCount }} instruments,
+  Active run {{ runId() }} ({{ status() }}): {{ active().instrumentCount }} instruments,
   {{ active().updatesPerBatch }} updates every {{ active().batchIntervalMs }} ms.
 </p>
+@if (error(); as error) {
+  <tw-producer-error-alert [error]="error" (retryRequested)="retry()" />
+}
 
 <form [formRoot]="settingsForm">
   @for (field of fields; track field.name) {

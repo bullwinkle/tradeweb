@@ -5,7 +5,7 @@ import {
   FakeProducerWorkers,
   provideFakeProducerWorkers,
 } from '@tradeweb/market-data-access/testing';
-import type { MarketSnapshot } from '@tradeweb/market-domain';
+import { DEFAULT_SETTINGS, type MarketSnapshot } from '@tradeweb/market-domain';
 import { SettingsPage } from './settings-page';
 
 const RUN_1_SNAPSHOT: MarketSnapshot = {
@@ -72,7 +72,9 @@ describe('SettingsPage', () => {
   it('starts from the active run with the domain limits on each input (R17, R19, R23)', () => {
     const { input, text } = render();
 
-    expect(text('.active')).toBe('Active run 1: 5 instruments, 100 updates every 500 ms.');
+    expect(text('.active')).toBe(
+      'Active run 1 (initializing): 5 instruments, 100 updates every 500 ms.',
+    );
     expect(
       ['Instrument count', 'Updates per batch', 'Batch interval (ms)'].map((label) => {
         const element = input(label);
@@ -171,6 +173,24 @@ describe('SettingsPage', () => {
     vi.advanceTimersToNextFrame();
 
     expect(producer.snapshot().totalUpdates).toBe(0);
+  });
+
+  it('shows a producer failure with a Retry that keeps the draft (R38)', () => {
+    const { host, type, click, text, input, worker } = render();
+    type('Instrument count', '9');
+
+    worker.crash('out of memory');
+    TestBed.tick();
+
+    expect(text('.active')).toMatch(/^Active run 1 \(error\)/);
+    expect(text('[role="alert"] p')).toBe('The producer worker stopped: out of memory');
+    click('Retry');
+    expect(workers.created).toHaveLength(2);
+    expect(workers.latest.commands).toEqual([
+      { type: 'start', runId: 2, settings: DEFAULT_SETTINGS, seed: FAKE_SEED },
+    ]);
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+    expect(input('Instrument count').value).toBe('9');
   });
 
   it('discards edits or restores the defaults without applying (R17, R20)', () => {
