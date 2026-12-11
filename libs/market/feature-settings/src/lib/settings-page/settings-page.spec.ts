@@ -56,7 +56,9 @@ describe('SettingsPage', () => {
     const text = (selector: string) =>
       host.querySelector(selector)?.textContent.replaceAll(/\s+/g, ' ').trim();
     const errors = () =>
-      [...host.querySelectorAll('.error')].map((error) => error.textContent.trim());
+      [...host.querySelectorAll('.error')]
+        .map((error) => error.textContent.trim())
+        .filter((message) => message !== '');
     return { host, producer, input, type, click, text, errors, worker: workers.latest };
   }
 

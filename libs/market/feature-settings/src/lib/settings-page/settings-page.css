@@ -45,6 +45,9 @@ input {
 }
 
 .error {
+  /* One line is reserved, so showing an error on blur never moves Apply between the
+     mousedown and mouseup of a click (the click would be lost). */
+  min-block-size: 1lh;
   color: var(--tw-danger);
   font-size: var(--tw-font-size-sm);
 }

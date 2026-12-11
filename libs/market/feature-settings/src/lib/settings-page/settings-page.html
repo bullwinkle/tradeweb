@@ -26,11 +26,12 @@
         [attr.aria-invalid]="showError"
         [attr.aria-describedby]="showError ? `${field.hintId} ${field.errorId}` : field.hintId"
       />
-      @if (showError) {
-        <p class="error" [id]="field.errorId">
+      <!-- Always rendered: the error's line is reserved (see the CSS). -->
+      <p class="error" [id]="field.errorId">
+        @if (showError) {
           Error: {{ state.errors()[0]?.message ?? parseErrorMessage }}
-        </p>
-      }
+        }
+      </p>
     </div>
   }
 

@@ -26,7 +26,7 @@ async function volume(page: Page, symbol: string): Promise<number> {
 }
 
 test.describe('market producer', () => {
-  test('streams metrics computed from the Wasm generator (R10, R11, R28)', async ({
+  test('streams metrics computed from the Wasm generator (R4, R12, R28, R33)', async ({
     page,
     makeAxeBuilder,
   }) => {
@@ -42,7 +42,7 @@ test.describe('market producer', () => {
     expect((await makeAxeBuilder().analyze()).violations).toEqual([]);
   });
 
-  test('keeps a paused run and its totals across navigation, then resumes (R13, R24)', async ({
+  test('keeps a paused run and its totals across navigation, then resumes (R13, R15, R24)', async ({
     page,
   }) => {
     await page.goto('/dashboard');
@@ -83,6 +83,22 @@ test.describe('market producer', () => {
     await expect(page.getByRole('rowheader')).toHaveText(['ALFA', 'BETA', 'GAMA']);
     expect(await volume(page, 'ALFA')).toBe(0);
     await expect(instrumentRow(page, 'ALFA')).not.toContainText('not available');
+  });
+
+  test('rejects invalid settings accessibly, without touching the producer (R17, R20)', async ({
+    page,
+    makeAxeBuilder,
+  }) => {
+    await page.goto('/settings');
+    const instruments = page.getByLabel('Instrument count');
+    await instruments.fill('51');
+    await page.getByRole('button', { name: 'Apply' }).click();
+
+    await expect(instruments).toBeFocused();
+    await expect(instruments).toHaveAttribute('aria-invalid', 'true');
+    await expect(instruments).toHaveAccessibleDescription(/Enter 50 or less\./);
+    await expect(page.getByText(/Active run 1 \(running\): 5 instruments/)).toBeVisible();
+    expect((await makeAxeBuilder().analyze()).violations).toEqual([]);
   });
 
   test('explains a broken Wasm module and recovers with Retry (R38)', async ({ page }) => {
