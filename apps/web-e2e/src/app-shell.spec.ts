@@ -12,17 +12,23 @@ test.describe('app shell', () => {
     );
   });
 
-  for (const { path, heading } of [
-    { path: '/dashboard', heading: 'Market dashboard' },
-    { path: '/settings', heading: 'Producer settings' },
-  ]) {
-    test(`${path} has no WCAG 2.2 AA violations`, async ({ page, makeAxeBuilder }) => {
-      await page.goto(path);
-      await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+  for (const colorScheme of ['light', 'dark'] as const) {
+    for (const { path, heading } of [
+      { path: '/dashboard', heading: 'Market dashboard' },
+      { path: '/settings', heading: 'Producer settings' },
+    ]) {
+      test(`${path} has no WCAG 2.2 AA violations (${colorScheme})`, async ({
+        page,
+        makeAxeBuilder,
+      }) => {
+        await page.emulateMedia({ colorScheme });
+        await page.goto(path);
+        await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
 
-      const { violations } = await makeAxeBuilder().analyze();
+        const { violations } = await makeAxeBuilder().analyze();
 
-      expect(violations).toEqual([]);
-    });
+        expect(violations).toEqual([]);
+      });
+    }
   }
 });

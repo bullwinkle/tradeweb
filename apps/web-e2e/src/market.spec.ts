@@ -1,3 +1,4 @@
+import type AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 
@@ -20,6 +21,17 @@ async function cell(page: Page, row: Locator, column: string): Promise<Locator> 
   return row.getByRole('cell').nth(headers.indexOf(column) - 1);
 }
 
+/** Runs axe on the current state in both color schemes (the colors come from `light-dark()`). */
+async function expectAccessibleInBothSchemes(
+  page: Page,
+  makeAxeBuilder: () => AxeBuilder,
+): Promise<void> {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    expect((await makeAxeBuilder().analyze()).violations, colorScheme).toEqual([]);
+  }
+}
+
 async function volume(page: Page, symbol: string): Promise<number> {
   const text = await (await cell(page, instrumentRow(page, symbol), 'Volume')).textContent();
   return Number(text?.replaceAll(',', ''));
@@ -39,7 +51,7 @@ test.describe('market producer', () => {
     await expect(await cell(page, alfa, 'Last price')).toHaveText(/^\s*\$\d[\d,]*\.\d\d\s*$/);
     await expect(await cell(page, alfa, 'Imbalance')).toHaveText(/^\s*([+-]\d\.\d\d|0\.00)\s*$/);
 
-    expect((await makeAxeBuilder().analyze()).violations).toEqual([]);
+    await expectAccessibleInBothSchemes(page, makeAxeBuilder);
   });
 
   test('keeps a paused run and its totals across navigation, then resumes (R13, R15, R24)', async ({
@@ -98,10 +110,13 @@ test.describe('market producer', () => {
     await expect(instruments).toHaveAttribute('aria-invalid', 'true');
     await expect(instruments).toHaveAccessibleDescription(/Enter 50 or less\./);
     await expect(page.getByText(/Active run 1 \(running\): 5 instruments/)).toBeVisible();
-    expect((await makeAxeBuilder().analyze()).violations).toEqual([]);
+    await expectAccessibleInBothSchemes(page, makeAxeBuilder);
   });
 
-  test('explains a broken Wasm module and recovers with Retry (R38)', async ({ page }) => {
+  test('explains a broken Wasm module and recovers with Retry (R38)', async ({
+    page,
+    makeAxeBuilder,
+  }) => {
     // What a static host's SPA fallback serves for a missing file: HTML with status 200.
     await page.route(WASM, (route) =>
       route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>TradeWeb</title>' }),
@@ -110,6 +125,7 @@ test.describe('market producer', () => {
 
     await expect(page.getByRole('alert')).toContainText('is not a valid market data module');
     await expect(page.getByText(/Active run 1 \(error\)/)).toBeVisible();
+    await expectAccessibleInBothSchemes(page, makeAxeBuilder);
 
     await page.unroute(WASM);
     await page.getByRole('button', { name: 'Retry' }).click();
