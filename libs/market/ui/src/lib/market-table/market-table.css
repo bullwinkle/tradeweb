@@ -41,6 +41,47 @@
     inline-size: 100%;
     min-inline-size: 0;
     box-sizing: border-box;
+    padding-inline-end: calc(var(--tw-space-8) + var(--tw-space-2));
+
+    /* One clear control in every browser: replace the WebKit/Blink-only native one. */
+    &::-webkit-search-cancel-button {
+      appearance: none;
+    }
+  }
+}
+
+.filter-input {
+  position: relative;
+}
+
+.clear {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--tw-space-1);
+  display: grid;
+  place-items: center;
+  inline-size: var(--tw-space-8);
+  block-size: var(--tw-space-8);
+  margin-block: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tw-text-muted);
+
+  &:hover {
+    background: var(--tw-surface-2);
+    color: var(--tw-text);
+  }
+
+  &:focus-visible {
+    outline-offset: 0;
+  }
+
+  svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
   }
 }
 

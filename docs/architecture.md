@@ -324,7 +324,7 @@ runs in the worker, so the main thread's rendering can't delay generation and vi
 - A local signal holds the symbol filter; a computed view trims it, matches case-insensitive
   substrings and formats only matching instruments. It never writes to the producer or charts.
   Clearing the filter restores the latest cumulative metrics, not values saved when rows were
-  hidden. The labelled native search input and result count stay outside the scrolling region;
+  hidden. The labelled native search input (with a labelled clear button that returns focus to it) and result count stay outside the scrolling region;
   changing the query returns the table to its first result. Navigation discards this local filter.
 - Modular Chart.js provides canvas plots, axes, responsive sizing and tooltips rather than a custom
   drawing engine (MIT dependency; no wrapper). `MarketCharts` owns two plots: selected-instrument

@@ -1,16 +1,31 @@
 <div class="toolbar">
   <div class="filter-field">
     <label [for]="filterId">Filter instruments</label>
-    <input
-      #filterInput
-      [id]="filterId"
-      type="search"
-      placeholder="Symbol, e.g. ALFA"
-      autocomplete="off"
-      spellcheck="false"
-      [value]="filter()"
-      (input)="updateFilter(filterInput.value, scroller)"
-    />
+    <div class="filter-input">
+      <input
+        #filterInput
+        [id]="filterId"
+        type="search"
+        placeholder="Symbol, e.g. ALFA"
+        autocomplete="off"
+        spellcheck="false"
+        [value]="filter()"
+        (input)="updateFilter(filterInput.value, scroller)"
+      />
+      @if (filter()) {
+        <button
+          type="button"
+          class="clear"
+          aria-label="Clear filter"
+          [attr.aria-controls]="filterId"
+          (click)="clearFilter(filterInput, scroller)"
+        >
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+            <path d="M4 4l8 8M12 4l-8 8" />
+          </svg>
+        </button>
+      }
+    </div>
   </div>
   <p class="filter-count" role="status" aria-label="Filter results">
     {{ rows().length }} of {{ instruments().length }} instruments

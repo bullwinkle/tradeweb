@@ -118,7 +118,7 @@ All market projects also carry `scope:market`.
   Both charts, all five stats, legends and labels remain available at every size.
 - **Local symbol filter.** A labelled search input matches symbols case-insensitively, with a result
   count and empty state. Filtering affects only the table, never the producer or charts; clearing
-  it restores every row with its latest cumulative metrics. The input stays above the scrolling rows.
+  it restores every row with its latest cumulative metrics. The input stays above the scrolling rows; a labelled clear (×) button appears while it has text.
 - **Chart.js, not a bespoke chart engine.** This MIT-licensed dependency supplies canvas rendering,
   axes, tooltips and responsive resizing; only the required controllers are registered, without
   an Angular wrapper. The selected instrument's last price and cumulative VWAP are sampled at most

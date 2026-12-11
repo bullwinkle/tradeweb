@@ -43,6 +43,12 @@ export class MarketTable {
     this.filter.set(value);
     viewport.scrollTop = 0;
   }
+
+  /** The button disappears once the filter is empty, so focus returns to the input. */
+  protected clearFilter(field: HTMLInputElement, viewport: HTMLElement): void {
+    this.updateFilter('', viewport);
+    field.focus();
+  }
 }
 
 function toRow(metrics: InstrumentMetrics): MarketRow {
