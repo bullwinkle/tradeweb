@@ -250,7 +250,9 @@ test.describe('market producer', () => {
     await expect(selected).not.toHaveAttribute('aria-label', previous ?? '');
   });
 
-  test('repaints the chart canvas when the colour scheme changes', async ({ page }) => {
+  test('repaints the chart canvas when the system or chosen colour scheme changes', async ({
+    page,
+  }) => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto('/dashboard');
     const book = page.getByRole('region', { name: 'Order-book pressure' });
@@ -266,6 +268,11 @@ test.describe('market producer', () => {
     expect(light).not.toEqual(dark);
     await expect.poll(() => paintsAnyOf(bars, light)).toBe(true);
     expect(await paintsAnyOf(bars, dark)).toBe(false);
+
+    await page.getByRole('radio', { name: 'Dark', exact: true }).check();
+
+    await expect.poll(() => paintsAnyOf(bars, dark)).toBe(true);
+    expect(await paintsAnyOf(bars, light)).toBe(false);
   });
 
   test('keeps a paused run and its totals across navigation, then resumes (R13, R15, R24)', async ({

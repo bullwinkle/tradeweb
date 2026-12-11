@@ -8,8 +8,17 @@
 @import '../../../libs/shared/design-system/src/tokens.css' layer(tokens);
 
 @layer reset {
+  /* Follows the system unless the colour-scheme switcher pins a scheme in the <meta>. */
   :root {
     color-scheme: light dark;
+
+    &:has(> head > meta[name='color-scheme'][content='light']) {
+      color-scheme: light;
+    }
+
+    &:has(> head > meta[name='color-scheme'][content='dark']) {
+      color-scheme: dark;
+    }
   }
 
   body {

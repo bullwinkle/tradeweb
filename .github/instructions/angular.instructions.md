@@ -18,7 +18,8 @@ description: 'Angular 22 conventions: zoneless, signals-first, OnPush, standalon
 - Class members used only by the template are `protected`. Injected deps and signals are `readonly`.
 - `inject()` instead of constructor parameters.
 - Smart vs. presentational: `feature-*` components orchestrate state; `ui` components are pure
-  (inputs in, outputs out, no injected stores or HTTP).
+  (inputs in, outputs out, no injected stores or HTTP). Exception: environment services such as
+  `ColorScheme` (`@tradeweb/shared-ui`), which describe the page rather than app state.
 
 ## Templates
 

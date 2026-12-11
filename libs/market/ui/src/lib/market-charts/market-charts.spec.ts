@@ -1,11 +1,8 @@
+import { signal, type WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { emptySnapshot, type MarketSnapshot } from '@tradeweb/market-domain';
-import {
-  COLOR_SCHEME_CHANGES,
-  MARKET_CHART_FACTORY,
-  type MarketChart,
-  MarketCharts,
-} from './market-charts';
+import { ColorScheme, type ColorSchemeName } from '@tradeweb/shared-ui';
+import { MARKET_CHART_FACTORY, type MarketChart, MarketCharts } from './market-charts';
 
 function snapshot(totalUpdates: number): MarketSnapshot {
   return {
@@ -27,12 +24,15 @@ describe('MarketCharts', () => {
     update: ReturnType<typeof vi.fn>;
     destroy: ReturnType<typeof vi.fn>;
   })[] = [];
-  let schemeChanges: EventTarget;
+  let rendered: WritableSignal<ColorSchemeName>;
 
   function render() {
     TestBed.configureTestingModule({
       providers: [
-        { provide: COLOR_SCHEME_CHANGES, useValue: schemeChanges },
+        {
+          provide: ColorScheme,
+          useValue: { rendered: rendered.asReadonly() } satisfies Pick<ColorScheme, 'rendered'>,
+        },
         {
           provide: MARKET_CHART_FACTORY,
           useValue: (_canvas: HTMLCanvasElement, config: { data: MarketChart['data'] }) => {
@@ -58,7 +58,7 @@ describe('MarketCharts', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     charts.length = 0;
-    schemeChanges = new EventTarget();
+    rendered = signal('dark');
   });
 
   afterEach(() => {
@@ -151,7 +151,8 @@ describe('MarketCharts', () => {
     vi.advanceTimersByTime(200);
     update(snapshot(2));
 
-    schemeChanges.dispatchEvent(new Event('change'));
+    rendered.set('light');
+    TestBed.tick();
 
     expect(charts).toHaveLength(4);
     expect(charts[0]!.destroy).toHaveBeenCalledExactlyOnceWith();
@@ -181,7 +182,8 @@ describe('MarketCharts', () => {
     expect(charts[0]!.destroy).toHaveBeenCalledExactlyOnceWith();
     expect(charts[1]!.destroy).toHaveBeenCalledExactlyOnceWith();
     expect(charts[0]!.update).toHaveBeenCalledTimes(draws);
-    schemeChanges.dispatchEvent(new Event('change'));
+    rendered.set('light');
+    TestBed.tick();
     expect(charts).toHaveLength(2);
   });
 });

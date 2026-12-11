@@ -146,10 +146,11 @@ renders at most once per animation frame.
 | `market-ui`                | `libs/market/ui`                | `type:ui`, `scope:market`                            | Presentational metrics table, producer panel (status, stats, Pause/Resume), error alert with Retry, number formatting.                                                                                                          |
 | `market-feature-dashboard` | `libs/market/feature-dashboard` | `type:feature`, `scope:market`                       | Routed dashboard page (`DASHBOARD_ROUTES`): table, Pause/Resume, status.                                                                                                                                                        |
 | `market-feature-settings`  | `libs/market/feature-settings`  | `type:feature`, `scope:market`                       | Routed settings page (`SETTINGS_ROUTES`): Signal Forms draft, Apply, active run status and Retry.                                                                                                                               |
+| `shared-ui`                | `libs/shared/ui`                | `type:ui`, `scope:shared`                            | `ColorScheme` environment service (light, dark or system; saved in `localStorage`) and the `tw-color-scheme-switcher` radio group.                                                                                              |
 | `shared-design-system`     | `libs/shared/design-system`     | `type:design-system`, `scope:shared`                 | `--tw-*` CSS tokens (primitive → semantic), light/dark, forced colors.                                                                                                                                                          |
 
-No `shared/ui` or `shared/util-*`: nothing is reused across scopes yet, so they would not earn
-their place. Formatting lives in `market-ui` as pure functions over cached `Intl.NumberFormat`
+`shared-ui` earned its place with the colour scheme: the app header and `market-ui`'s charts both
+need it. No `shared/util-*`: nothing else is reused across scopes yet. Formatting lives in `market-ui` as pure functions over cached `Intl.NumberFormat`
 instances, applied once per snapshot in the table's `computed` view model.
 
 ```mermaid
@@ -167,6 +168,8 @@ graph TD
   da --> domain
   producer --> domain
   producer -. "implicit: build .wasm" .-> wasm["market-producer-wasm (Rust)"]
+  web --> sui["shared-ui (ColorScheme)"]
+  ui --> sui
   web --> ds["shared-design-system (CSS tokens)"]
 ```
 
@@ -335,11 +338,20 @@ runs in the worker, so the main thread's rendering can't delay generation and vi
   buffers keep at most 120 samples; the book plot has at most 50 bars. No per-trade history, parsing
   or animations. A run/selection change clears sampled history immediately. Navigation destroys
   charts and cancels pending draws; returning starts a fresh local chart, not a new producer.
+- Theme: a header radio group (`tw-color-scheme-switcher`) offers Light, Dark and
+  "System (currently …)". `ColorScheme` (root service in `shared-ui`) owns `preference`, `system`
+  and the computed `rendered` scheme. System is the default and saves nothing; Light and Dark are
+  saved under `localStorage['tw-color-scheme']` and kept even if the OS later matches them. The
+  service writes `<meta name="color-scheme">` (`light dark`, `light` or `dark`); global styles map it
+  to the root `color-scheme` with `:has()`, so every `light-dark()` token follows. An inline script in
+  `index.html` applies a saved choice before first paint; the `storage` event syncs other tabs.
+  Blocked storage only loses persistence. It is an environment service, like CDK `Directionality`,
+  so presentational components may read it.
 - The header and chart panels use theme-aware `light-dark()` tokens (AA in both schemes). Canvas
   can't evaluate `var()`/`light-dark()`, so `MarketCharts` resolves each `--tw-chart-*` token through
   the canvas's computed `color` (the canvas opts out of forced colours, so that is what it paints).
-  A `prefers-color-scheme` change (the injectable `COLOR_SCHEME_CHANGES` media query) rebuilds both
-  charts with the new palette and redraws the current snapshot, even while paused; history is kept.
+  A change of `ColorScheme.rendered()` (OS or switcher) rebuilds both charts with the new palette and
+  redraws the current snapshot, even while paused; history is kept.
 - Both charts have accessible descriptions and textual legends; the table supplies exact metrics
   and neither chart is a live region. At chart-container width ≥ 42rem the panels form a row;
   below that they stack. Flow layouts reserve 20rem per chart panel, and canvas size containment
@@ -377,15 +389,15 @@ human-readable message and a **Retry** action, on both pages, and terminates the
 
 The full table (R-id → implementation → test) is in § 16. Strategy:
 
-| Layer          | Tooling                                                 | What                                                                                                                                                                                                                                                                 |
-| -------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rust generator | `cargo test`                                            | batch sizes, invariants over many seeded batches, continuity/bounded steps, determinism, reset                                                                                                                                                                       |
-| Wasm contract  | Vitest (node) executing the built `.wasm`               | ABI version, layout, invariants through the real binary; `test` depends on the Wasm `build`                                                                                                                                                                          |
-| Domain         | Vitest (node)                                           | worked example, zero denominators, before-data, isolation, repeats in a batch, precision/headroom, settings boundaries (`it.each`)                                                                                                                                   |
-| Engine         | Vitest (node) + fake timers + fake generator            | pause/resume keeps totals and generates nothing while paused, stale commands, overrun skip, errors                                                                                                                                                                   |
-| Store          | Vitest (jsdom) + DI fake worker factory                 | stale events dropped, Apply resets and starts a paused producer, rAF conflation, errors + Retry, cleanup                                                                                                                                                             |
-| Features/UI    | Vitest + TestBed + `RouterTestingHarness`               | rendering, formatting, Pause/Resume, validation, Apply, single producer; symbol filtering, empty results, current hidden-row metrics, scroll reset; chart throttle, bounded history, run/selection reset, colour-scheme repaint and cleanup                          |
-| E2E            | Playwright, real worker + Wasm, Chromium/Firefox/WebKit | streaming, pause/navigation, Apply, invalid form, Wasm failure + Retry; chart selection, view-only table filtering, three layouts at eight viewport sizes, table height limits and scroll chaining; axe in both themes; chart colours repaint on a live theme switch |
+| Layer          | Tooling                                                 | What                                                                                                                                                                                                                                                                                                                                |
+| -------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rust generator | `cargo test`                                            | batch sizes, invariants over many seeded batches, continuity/bounded steps, determinism, reset                                                                                                                                                                                                                                      |
+| Wasm contract  | Vitest (node) executing the built `.wasm`               | ABI version, layout, invariants through the real binary; `test` depends on the Wasm `build`                                                                                                                                                                                                                                         |
+| Domain         | Vitest (node)                                           | worked example, zero denominators, before-data, isolation, repeats in a batch, precision/headroom, settings boundaries (`it.each`)                                                                                                                                                                                                  |
+| Engine         | Vitest (node) + fake timers + fake generator            | pause/resume keeps totals and generates nothing while paused, stale commands, overrun skip, errors                                                                                                                                                                                                                                  |
+| Store          | Vitest (jsdom) + DI fake worker factory                 | stale events dropped, Apply resets and starts a paused producer, rAF conflation, errors + Retry, cleanup                                                                                                                                                                                                                            |
+| Features/UI    | Vitest + TestBed + `RouterTestingHarness`               | rendering, formatting, Pause/Resume, validation, Apply, single producer; symbol filtering, empty results, current hidden-row metrics, scroll reset; chart throttle, bounded history, run/selection reset, colour-scheme repaint and cleanup; theme service (saved/invalid/blocked storage, system changes, other tabs) and switcher |
+| E2E            | Playwright, real worker + Wasm, Chromium/Firefox/WebKit | streaming, pause/navigation, Apply, invalid form, Wasm failure + Retry; chart selection, view-only table filtering, three layouts at eight viewport sizes, table height limits and scroll chaining; axe in both themes; chart colours repaint on a live OS or switcher change; saved theme survives reload, System clears it        |
 
 No test waits on real time: clocks, schedulers, frames and the worker factory are injectable.
 

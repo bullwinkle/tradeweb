@@ -12,6 +12,34 @@ test.describe('app shell', () => {
     );
   });
 
+  test('pins a light or dark theme across reloads and saves nothing for the system theme', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('/settings');
+    const theme = page.getByRole('group', { name: 'Theme' });
+    const saved = () => page.evaluate(() => localStorage.getItem('tw-color-scheme'));
+    const background = () =>
+      page.locator('body').evaluate((body) => getComputedStyle(body).backgroundColor);
+    await expect(theme.getByRole('radio', { name: 'System (currently light)' })).toBeChecked();
+    const light = await background();
+
+    await theme.getByRole('radio', { name: 'Dark', exact: true }).check();
+
+    await expect.poll(background).not.toBe(light);
+    expect(await saved()).toBe('dark');
+
+    await page.reload();
+
+    await expect(theme.getByRole('radio', { name: 'Dark', exact: true })).toBeChecked();
+    await expect.poll(background).not.toBe(light);
+
+    await theme.getByRole('radio', { name: /^System/ }).check();
+
+    await expect.poll(background).toBe(light);
+    expect(await saved()).toBeNull();
+  });
+
   for (const colorScheme of ['light', 'dark'] as const) {
     for (const { path, heading } of [
       { path: '/dashboard', heading: 'Market dashboard' },

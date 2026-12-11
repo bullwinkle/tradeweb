@@ -1,0 +1,77 @@
+:host {
+  display: block;
+}
+
+fieldset {
+  display: flex;
+  gap: var(--tw-space-1);
+  margin: 0;
+  padding: var(--tw-space-1);
+  border: var(--tw-border-width) solid var(--tw-border);
+  border-radius: var(--tw-radius-2);
+}
+
+/* Visually hidden, still read by screen readers. */
+:is(legend, .label) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: var(--tw-space-8);
+  block-size: var(--tw-space-8);
+  border-radius: var(--tw-radius-1);
+  color: var(--tw-text-muted);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--tw-surface-2);
+    color: var(--tw-text);
+  }
+
+  &:has(:checked) {
+    background: var(--tw-accent);
+    color: var(--tw-on-accent);
+  }
+
+  &:has(:focus-visible) {
+    outline: var(--tw-focus-ring-width) solid var(--tw-focus-ring);
+    outline-offset: var(--tw-focus-ring-width);
+  }
+}
+
+/* A transparent native radio covers its option, so pointer, focus and magnifier boxes match it. */
+input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+svg {
+  inline-size: var(--tw-space-4);
+  block-size: var(--tw-space-4);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Forced colours drop author backgrounds: keep the chosen option distinct with system colours. */
+@media (forced-colors: active) {
+  label:has(:checked) {
+    background: SelectedItem;
+    color: SelectedItemText;
+  }
+}

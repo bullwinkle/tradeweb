@@ -7,6 +7,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="text-scale" content="scale" />
     <meta name="color-scheme" content="light dark" />
+    <!-- Applies a saved light/dark choice before first paint (ColorScheme in @tradeweb/shared-ui). -->
+    <script>
+      try {
+        const scheme = localStorage.getItem('tw-color-scheme');
+        if (scheme === 'light' || scheme === 'dark') {
+          document.querySelector('meta[name="color-scheme"]').content = scheme;
+        }
+      } catch {}
+    </script>
     <meta name="description" content="TradeWeb real-time trading workspace" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
   </head>

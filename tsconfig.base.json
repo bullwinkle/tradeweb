@@ -28,7 +28,8 @@
       "@tradeweb/market-ui": ["./libs/market/ui/src/index.ts"],
       "@tradeweb/market-feature-dashboard": ["./libs/market/feature-dashboard/src/index.ts"],
       "@tradeweb/market-feature-settings": ["./libs/market/feature-settings/src/index.ts"],
-      "@tradeweb/shared-design-system": ["./libs/shared/design-system/src/index.ts"]
+      "@tradeweb/shared-design-system": ["./libs/shared/design-system/src/index.ts"],
+      "@tradeweb/shared-ui": ["./libs/shared/ui/src/index.ts"]
     }
   },
   "angularCompilerOptions": {

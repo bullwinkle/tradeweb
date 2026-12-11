@@ -3,15 +3,16 @@ import {
   Component,
   computed,
   DestroyRef,
-  DOCUMENT,
   ElementRef,
   inject,
   InjectionToken,
   input,
   linkedSignal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import type { MarketSnapshot } from '@tradeweb/market-domain';
+import { ColorScheme } from '@tradeweb/shared-ui';
 import {
   BarController,
   BarElement,
@@ -58,19 +59,6 @@ export const MARKET_CHART_FACTORY = new InjectionToken<
   },
 });
 
-/**
- * Fires `change` when the user's light/dark preference flips. Canvas pixels don't follow
- * `light-dark()` like CSS does, so the charts must then be painted again. Null without `matchMedia`.
- */
-export const COLOR_SCHEME_CHANGES = new InjectionToken<EventTarget | null>('COLOR_SCHEME_CHANGES', {
-  factory: () => {
-    const view = inject(DOCUMENT).defaultView;
-    return view !== null && 'matchMedia' in view
-      ? view.matchMedia('(prefers-color-scheme: dark)')
-      : null;
-  },
-});
-
 const REFRESH_MS = 200;
 const MAX_SAMPLES = 120;
 
@@ -89,7 +77,7 @@ export class MarketCharts {
   readonly snapshot = input.required<MarketSnapshot>();
   readonly runId = input.required<number>();
   readonly #createChart = inject(MARKET_CHART_FACTORY);
-  readonly #schemeChanges = inject(COLOR_SCHEME_CHANGES);
+  readonly #colorScheme = inject(ColorScheme);
   private readonly priceCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('priceCanvas');
   private readonly bookCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('bookCanvas');
 
@@ -157,10 +145,16 @@ export class MarketCharts {
         }, delay);
       }
     });
-    const repaint = () => this.#repaint();
-    this.#schemeChanges?.addEventListener('change', repaint);
+    // Canvas pixels don't follow `light-dark()` like CSS does: paint again in a new scheme, whether
+    // the OS or the theme switcher changed it.
+    let painted = this.#colorScheme.rendered();
+    afterRenderEffect(() => {
+      const scheme = this.#colorScheme.rendered();
+      if (scheme === painted) return;
+      painted = scheme;
+      untracked(() => this.#repaint());
+    });
     inject(DestroyRef).onDestroy(() => {
-      this.#schemeChanges?.removeEventListener('change', repaint);
       this.#cancel();
       this.#priceChart?.destroy();
       this.#bookChart?.destroy();
