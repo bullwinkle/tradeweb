@@ -1,0 +1,63 @@
+{
+  "name": "market-producer-wasm",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/market/producer-wasm/src",
+  "tags": ["type:wasm", "scope:market"],
+  "namedInputs": {
+    "rust": [
+      "{projectRoot}/src/**/*.rs",
+      "{projectRoot}/Cargo.toml",
+      "{projectRoot}/Cargo.lock",
+      "{workspaceRoot}/rust-toolchain.toml"
+    ]
+  },
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["rust"],
+      "outputs": ["{workspaceRoot}/dist/libs/market/producer-wasm"],
+      "metadata": {
+        "description": "Compile the generator to dist/libs/market/producer-wasm/market-producer.wasm"
+      },
+      "options": {
+        "cwd": "{projectRoot}",
+        "parallel": false,
+        "forwardAllArgs": false,
+        "commands": [
+          "cargo build --release --target wasm32-unknown-unknown --locked",
+          "mkdir -p ../../../dist/libs/market/producer-wasm",
+          "cp target/wasm32-unknown-unknown/release/market_producer.wasm ../../../dist/libs/market/producer-wasm/market-producer.wasm"
+        ]
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["rust"],
+      "metadata": {
+        "description": "Native cargo tests for the PRNG, price model and C ABI"
+      },
+      "options": {
+        "cwd": "{projectRoot}",
+        "forwardAllArgs": false,
+        "command": "cargo test --locked"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["rust"],
+      "metadata": {
+        "description": "rustfmt check and clippy with warnings as errors"
+      },
+      "options": {
+        "cwd": "{projectRoot}",
+        "parallel": false,
+        "forwardAllArgs": false,
+        "commands": ["cargo fmt --check", "cargo clippy --all-targets --locked -- -D warnings"]
+      }
+    }
+  }
+}

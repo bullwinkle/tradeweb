@@ -1,0 +1,17 @@
+[package]
+name = "market-producer"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Simulated market-update generator compiled to WebAssembly behind a tiny C ABI."
+
+[lib]
+# cdylib: the .wasm module. rlib: lets `cargo test` link the crate natively.
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

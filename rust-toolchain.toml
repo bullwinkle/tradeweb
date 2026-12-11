@@ -1,0 +1,7 @@
+# Pinned Rust toolchain for the Wasm producer (libs/market/producer-wasm).
+# rustup installs this channel, target and components automatically on first use.
+[toolchain]
+channel = "1.97.1"
+targets = ["wasm32-unknown-unknown"]
+components = ["rustfmt", "clippy"]
+profile = "minimal"
