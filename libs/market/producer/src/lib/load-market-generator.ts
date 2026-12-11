@@ -7,10 +7,13 @@ export type FetchWasm = (url: URL) => Promise<Response>;
 /**
  * Downloads, compiles and instantiates the Rust generator. Each failure is reported with its own
  * error code: `wasm-fetch`, `wasm-compile`, `wasm-instantiate` or `wasm-abi`.
+ *
+ * The module's URL is not content-hashed, so the default fetch revalidates it (`no-cache`, a 304
+ * when unchanged): after a deploy, new worker code never runs against a stale cached module.
  */
 export async function loadMarketGenerator(
   url: URL,
-  fetchWasm: FetchWasm = (input) => fetch(input),
+  fetchWasm: FetchWasm = (input) => fetch(input, { cache: 'no-cache' }),
 ): Promise<MarketGenerator> {
   const module = await compile(url, fetchWasm);
   let instance: WebAssembly.Instance;

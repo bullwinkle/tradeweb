@@ -13,7 +13,7 @@ describe('producer.worker', () => {
     vi.unstubAllGlobals();
   });
 
-  it('streams snapshots from the compiled generator, loading it relative to the worker script', async () => {
+  it('streams snapshots from the compiled generator, revalidating it next to the worker script', async () => {
     const wasm = new Uint8Array(await readFile(WASM_FILE));
     const fetchWasm = vi.fn((url: URL) =>
       Promise.resolve(
@@ -52,6 +52,7 @@ describe('producer.worker', () => {
 
     expect(fetchWasm).toHaveBeenCalledWith(
       new URL('https://example.test/tradeweb/wasm/market-producer.wasm'),
+      { cache: 'no-cache' },
     );
     const snapshots = events.flatMap((event) => (event.type === 'snapshot' ? [event] : []));
     expect(snapshots).toHaveLength(2);

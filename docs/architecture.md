@@ -101,7 +101,7 @@ Every "must", metric rule and edge case from the spec, numbered for traceability
 | A15 | Producer while on the settings page                | Keeps generating (navigation preserves the running state, R24). The dashboard shows the accumulated values when you come back.                                                                          |
 | A16 | Number input edge cases                            | Empty → "required"; `1.5` → "integer"; unparsable → "number"; `1e2` is the integer 100 (valid).                                                                                                         |
 | A17 | Error during a run (e.g. worker crash)             | Status `error` with a message and Retry. Retry replaces the worker and starts a new run with the same settings.                                                                                         |
-| A18 | Hosting                                            | GitHub Pages under `/tradeweb/` (needs a public repo on GitHub Free; owner decision).                                                                                                                   |
+| A18 | Hosting                                            | GitHub Pages under `/tradeweb/` (public repo on GitHub Free, enabled by the owner).                                                                                                                     |
 
 ## 3. Load envelope
 
@@ -132,7 +132,7 @@ renders at most once per animation frame.
 | Late events from a previous run corrupt a new run                                                                                    | Monotonic `runId` on every command and event; guarded in both the store and the engine.                                                                        |
 | Extra producers on navigation                                                                                                        | One root-level store owns the only worker; tested with a counting fake factory.                                                                                |
 | Rust/Wasm toolchain drift between laptops and CI                                                                                     | The crate's `rust-toolchain.toml` pins channel, target and components. Nx caches the Wasm build by its inputs.                                                 |
-| Pages requires a public repository on GitHub Free                                                                                    | Owner decision before enabling; the deploy workflow is ready either way.                                                                                       |
+| Pages requires a public repository on GitHub Free                                                                                    | The owner made the repository public and enabled Pages; until then the deploy built but skipped publishing.                                                    |
 | Screen-reader noise from a fast-changing live region                                                                                 | Only the state word lives in `role="status"`; counters and the table are outside live regions.                                                                 |
 
 ## 5. Libraries, tags and dependencies
@@ -353,8 +353,15 @@ build e2e` (3 browsers).
   `--base-href /tradeweb/`, `404.html` SPA fallback, then `upload-pages-artifact` + `deploy-pages`.
   Unit tests and the production build (compile, template type-check, budgets) block deployment;
   lint and multi-browser e2e run in CI in parallel and don't, to keep push-to-live at about 3
-  minutes during a live interview. A post-deploy smoke step checks that `.wasm` is served as
-  `application/wasm`.
+  minutes during a live interview. A post-deploy smoke step checks that the `/settings` deep link
+  loads and that `.wasm` is served as `application/wasm`.
+- **Hosting:** GitHub Pages with the "GitHub Actions" source. The project site inherits the owner's
+  custom domain: <https://bullwinkle.js.org/tradeweb/> (http redirects to https). Pages has no SPA
+  rewrites, so the build adds `dashboard.html` and `settings.html` (deep links answer 200) and
+  `404.html` (anything else still boots the app).
+- **Caching:** JS and CSS are content-hashed. `wasm/market-producer.wasm` is not, and Pages sends
+  `max-age=600`, so the worker fetches it with `cache: 'no-cache'` (a 304 when unchanged). After a
+  deploy, new worker code never runs against a stale cached module.
 
 ## 16. Traceability
 
