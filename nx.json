@@ -4,28 +4,47 @@
     "default": ["{projectRoot}/**/*", "sharedGlobals"],
     "production": [
       "default",
-      "!{projectRoot}/.eslintrc.json",
       "!{projectRoot}/eslint.config.mjs",
       "!{projectRoot}/**/?(*.)+(spec|test).[jt]s?(x)?(.snap)",
       "!{projectRoot}/tsconfig.spec.json",
       "!{projectRoot}/src/test-setup.[jt]s",
-      "!{projectRoot}/jest.config.[jt]s",
-      "!{projectRoot}/test-setup.[jt]s"
+      "!{projectRoot}/vite.config.*",
+      "!{projectRoot}/vitest.config.*",
+      "!{projectRoot}/**/__screenshots__/**"
     ],
-    "sharedGlobals": []
+    "sharedGlobals": ["{workspaceRoot}/tsconfig.base.json", "{workspaceRoot}/.nvmrc"]
   },
   "targetDefaults": {
     "@angular/build:application": {
       "cache": true,
       "dependsOn": ["^build"],
       "inputs": ["production", "^production"]
-    }
-  },
-  "release": {
-    "projects": ["api"],
-    "projectsRelationship": "independent",
-    "docker": {
-      "skipVersionActions": true
+    },
+    "test": {
+      "options": {
+        "args": [
+          "--coverage.enabled",
+          "--coverage.include=src/**/*.ts",
+          "--coverage.exclude=src/index.ts",
+          "--coverage.exclude=src/main.ts",
+          "--coverage.reporter=text-summary",
+          "--coverage.reporter=lcov",
+          "--coverage.thresholds.statements=85",
+          "--coverage.thresholds.branches=80",
+          "--coverage.thresholds.functions=85",
+          "--coverage.thresholds.lines=85"
+        ]
+      },
+      "configurations": {
+        "no-coverage": {
+          "args": []
+        }
+      }
+    },
+    "lint": {
+      "options": {
+        "max-warnings": 0
+      }
     }
   },
   "plugins": [
@@ -42,13 +61,6 @@
       }
     },
     {
-      "plugin": "@nx/docker",
-      "options": {
-        "buildTarget": "docker:build",
-        "runTarget": "docker:run"
-      }
-    },
-    {
       "plugin": "@nx/js/typescript",
       "options": {
         "typecheck": {
@@ -57,16 +69,9 @@
       }
     },
     {
-      "plugin": "@nx/vite/plugin",
+      "plugin": "./tools/nx-plugins/angular-typecheck.ts",
       "options": {
-        "buildTargetName": "build",
-        "serveTargetName": "serve",
-        "devTargetName": "dev",
-        "previewTargetName": "preview",
-        "serveStaticTargetName": "serve-static",
-        "typecheckTargetName": "typecheck",
-        "buildDepsTargetName": "build-deps",
-        "watchDepsTargetName": "watch-deps"
+        "targetName": "typecheck"
       }
     },
     {
@@ -74,28 +79,35 @@
       "options": {
         "testTargetName": "test"
       }
-    },
-    {
-      "plugin": "@nx/rolldown/plugin",
-      "options": {
-        "buildTargetName": "build"
-      }
-    },
-    "@nx/js/tsx"
+    }
   ],
   "generators": {
     "@nx/angular:application": {
       "e2eTestRunner": "playwright",
       "linter": "eslint",
       "style": "css",
-      "unitTestRunner": "vitest-analog"
+      "unitTestRunner": "vitest-analog",
+      "strict": true,
+      "bundler": "esbuild",
+      "ssr": false,
+      "zoneless": true
     },
     "@nx/angular:library": {
       "linter": "eslint",
-      "unitTestRunner": "vitest-analog"
+      "unitTestRunner": "vitest-analog",
+      "strict": true,
+      "style": "css",
+      "standalone": true
     },
     "@nx/angular:component": {
       "style": "css"
+    },
+    "@nx/js:library": {
+      "bundler": "none",
+      "linter": "eslint",
+      "unitTestRunner": "vitest",
+      "testEnvironment": "node",
+      "strict": true
     }
   },
   "analytics": false

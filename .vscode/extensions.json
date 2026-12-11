@@ -1,9 +1,11 @@
 {
   "recommendations": [
     "nrwl.angular-console",
+    "angular.ng-template",
     "esbenp.prettier-vscode",
     "dbaeumer.vscode-eslint",
+    "vitest.explorer",
     "ms-playwright.playwright",
-    "firsttris.vscode-jest-runner"
+    "editorconfig.editorconfig"
   ]
 }

@@ -1,0 +1,25 @@
+/*
+ * Global stylesheet: cascade-layer order + document-level defaults only.
+ * Design tokens and theming come from the design-system library; component
+ * styles live with their components (unlayered, so they win over these).
+ */
+@layer reset, tokens, base, components, utilities;
+
+@layer reset {
+  :root {
+    color-scheme: light dark;
+  }
+
+  body {
+    margin: 0;
+  }
+}
+
+@layer base {
+  body {
+    min-block-size: 100dvh;
+    font-family: system-ui, sans-serif;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+  }
+}

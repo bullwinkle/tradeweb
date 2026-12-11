@@ -1,8 +1,15 @@
-# Add files here to ignore them from prettier formatting
 /dist
 /coverage
 /.nx/cache
 /.nx/workspace-data
-.angular
+/.nx/self-healing
+/.angular
+/.playwright-mcp
+package-lock.json
 
-.nx/self-healing
+# Vendored agent skills (managed by their installers)
+/.agents/skills
+/.github/skills
+skills-lock.json
+
+.angular
