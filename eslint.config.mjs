@@ -78,10 +78,25 @@ const depConstraints = [
     sourceTag: 'type:tooling',
     onlyDependOnLibsWithTags: ['type:tooling'],
   },
+  {
+    // Rust crates compiled to .wasm. Consumed at runtime by URL, never imported from TS
+    sourceTag: 'type:wasm',
+    onlyDependOnLibsWithTags: [],
+  },
+  // Execution context (runtime:*)
+  {
+    // Code bundled into a Web Worker: no DOM framework, no zone, no Angular DI
+    sourceTag: 'runtime:worker',
+    bannedExternalImports: FRAMEWORK_FREE,
+  },
   // Bounded contexts (scope:*)
   {
     sourceTag: 'scope:shared',
     onlyDependOnLibsWithTags: ['scope:shared'],
+  },
+  {
+    sourceTag: 'scope:market',
+    onlyDependOnLibsWithTags: ['scope:market', 'scope:shared'],
   },
 ];
 
