@@ -6,6 +6,7 @@ import {
   type ProducerStatus,
 } from '@tradeweb/market-domain';
 import { formatCount } from '../format';
+import { ProducerErrorAlert } from '../producer-error-alert/producer-error-alert';
 
 const STATUS_LABELS: Readonly<Record<ProducerStatus, string>> = {
   initializing: 'Initializing',
@@ -20,6 +21,7 @@ const STATUS_LABELS: Readonly<Record<ProducerStatus, string>> = {
  */
 @Component({
   selector: 'tw-producer-panel',
+  imports: [ProducerErrorAlert],
   templateUrl: './producer-panel.html',
   styleUrl: './producer-panel.css',
 })

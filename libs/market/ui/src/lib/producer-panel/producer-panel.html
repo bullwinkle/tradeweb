@@ -10,10 +10,7 @@
   }
 </div>
 @if (error(); as error) {
-  <div class="error" role="alert">
-    <p>{{ error.message }}</p>
-    <button type="button" (click)="retryRequested.emit()">Retry</button>
-  </div>
+  <tw-producer-error-alert [error]="error" (retryRequested)="retryRequested.emit()" />
 }
 <dl class="stats">
   <div>

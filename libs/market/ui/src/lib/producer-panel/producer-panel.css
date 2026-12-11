@@ -36,21 +36,6 @@
   }
 }
 
-.error {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--tw-space-4);
-  padding: var(--tw-space-3) var(--tw-space-4);
-  border: var(--tw-border-width) solid var(--tw-danger);
-  border-radius: var(--tw-radius-2);
-  background: var(--tw-danger-surface);
-
-  p {
-    margin: 0;
-  }
-}
-
 .stats {
   display: flex;
   flex-wrap: wrap;
