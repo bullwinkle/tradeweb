@@ -56,7 +56,7 @@ flowchart LR
     app["apps/web<br/>shell, routes"]
     dash["market-feature-dashboard"]
     set["market-feature-settings"]
-    ui["market-ui<br/>table, panel, alert, formatting"]
+    ui["market-ui<br/>table, charts, panel, alert, formatting"]
     store["market-data-access<br/>MarketProducer signal store"]
   end
   subgraph worker["Web Worker"]
@@ -79,7 +79,7 @@ flowchart LR
 | `libs/market/producer`                              | `type:data-access`, `runtime:worker` | Worker engine: Wasm loader/adapter, drift-compensating scheduler, run lifecycle, aggregation  |
 | `libs/market/data-access`                           | `type:data-access`                   | Root `MarketProducer` store: one worker, commands, runId guard, rAF conflation, status/errors |
 | `libs/market/feature-dashboard`, `feature-settings` | `type:feature`                       | Routed pages (`/dashboard`, `/settings`)                                                      |
-| `libs/market/ui`                                    | `type:ui`                            | Presentational table, producer panel, error alert, number formatting                          |
+| `libs/market/ui`                                    | `type:ui`                            | Presentational table, live charts, producer panel, error alert, number formatting             |
 | `libs/shared/design-system`                         | `type:design-system`                 | `--tw-*` CSS tokens with light and dark themes                                                |
 
 All market projects also carry `scope:market`.
@@ -111,6 +111,15 @@ All market projects also carry `scope:market`.
   are reused by the worker as defense in depth. Apply is the only path to the producer.
 - **No virtualization.** At most 50 rows, so a semantic `<table>` with fixed column widths and
   `tabular-nums` is cheaper and more accessible than a virtual list.
+- **Viewport-fitted dashboard.** The app shell fills `100dvh`; the dashboard divides the remaining
+  height between controls, charts and the internally scrollable table. Settings can still scroll.
+  Narrow screens show one chart; short landscape screens prioritize controls and the table.
+- **Chart.js, not a bespoke chart engine.** This MIT-licensed dependency supplies canvas rendering,
+  axes, tooltips and responsive resizing; only the required controllers are registered, without
+  an Angular wrapper. The selected instrument's last price and cumulative VWAP are sampled at most
+  five times a second into a 120-point buffer. The second chart shows current book imbalance.
+  These are explicitly sampled views, not a trade history; exact cumulative metrics remain in the
+  table. Charts have no animations, are destroyed on navigation, and reset on run/instrument changes.
 - **The `.wasm` is a plain asset**, fetched relative to the worker script, so it works under any
   base href. It is fetched with `cache: 'no-cache'` because its name is not content-hashed.
 - **GitHub Pages via Actions.** Pages has no SPA rewrites, so the build adds `dashboard.html`,
@@ -119,14 +128,15 @@ All market projects also carry `scope:market`.
 
 ## Testing
 
-| Layer           | Tooling                               | Covers                                                                                                           |
-| --------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Rust generator  | `cargo test`                          | exact batch sizes, invariants over many seeded batches, bounded steps, state continuity, determinism, reset      |
-| Wasm contract   | Vitest + compiled `.wasm`             | the same properties through the real ABI, plus ABI and trap handling                                             |
-| Domain          | Vitest                                | worked example, zero denominators, isolation, repeats in a batch, 2⁵³ precision, settings boundaries             |
-| Worker engine   | Vitest, fake clock and generator      | scheduling without drift, overrun skipping, pause/resume, stale commands, invalid settings                       |
-| Store and pages | Vitest, zoneless TestBed, fake worker | rAF conflation, runId guard, Apply reset, errors and Retry, cleanup, one producer across navigation              |
-| End to end      | Playwright, 3 browsers, axe           | real worker + Wasm: streaming, pause across navigation, Apply, invalid form, broken Wasm + Retry; light and dark |
+| Layer           | Tooling                               | Covers                                                                                                            |
+| --------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Rust generator  | `cargo test`                          | exact batch sizes, invariants over many seeded batches, bounded steps, state continuity, determinism, reset       |
+| Wasm contract   | Vitest + compiled `.wasm`             | the same properties through the real ABI, plus ABI and trap handling                                              |
+| Domain          | Vitest                                | worked example, zero denominators, isolation, repeats in a batch, 2⁵³ precision, settings boundaries              |
+| Worker engine   | Vitest, fake clock and generator      | scheduling without drift, overrun skipping, pause/resume, stale commands, invalid settings                        |
+| Store and pages | Vitest, zoneless TestBed, fake worker | rAF conflation, runId guard, Apply reset, errors and Retry, cleanup, one producer across navigation               |
+| Charts          | Vitest, fake timers, injected charts  | throttled trailing draws, bounded history, selection, run reset, timer and chart cleanup                          |
+| End to end      | Playwright, 3 browsers, axe           | real worker + Wasm: streaming, pause/navigation, Apply, validation, Retry, live charts, viewport fit; both themes |
 
 Unit tests never wait in real time: the clock, scheduler, seed and worker factory are injected and
 timers are faked. Coverage gates: 85 % statements, 80 % branches, 85 % functions and lines per
@@ -138,14 +148,19 @@ Chromium-only development check.
 
 ## Performance
 
-Measured on the production build in Chrome at the maximum settings (50 instruments, 1,000 updates
-every 50 ms = **20,000 updates/s**, measured 20,000/s):
+Measured on the production build in Chrome at maximum settings (50 instruments, 1,000 updates
+every 50 ms = **20,000 updates/s**), after filling the charts' 120-sample buffers:
 
-- The worker is about 0.5 % busy (~0.23 ms per 1,000-update batch).
-- On the main thread there are no long tasks or long animation frames over 50 ms; DOM text updates
-  take under 1 % of the time; scrolling stays at 16.7 ms frames; CLS is 0.
-- Typing in the settings form at that rate has an input delay of at most 2 ms.
-- Initial JS is about 69 kB over the wire; the worker is 8 kB and the Wasm module 20 KB.
+- An 8-second scrolling trace processed 160,000 updates. Across 3,285 main-thread tasks the longest
+  was **3.8 ms**; no long tasks exceeded 50 ms.
+- Scrolling frames: 16.7 ms at the 95th percentile, 16.8 ms maximum. Typing in Settings while the
+  producer remained at maximum load had at most 2.1 ms input delay.
+- Earlier worker profiling measured ~0.23 ms per 1,000-update batch (about 0.5 % busy).
+- Chart.js is lazy-loaded with the dashboard, not added to the initial app bootstrap.
+
+These are local steady-state observations, not hardware-independent guarantees. To reproduce:
+apply the maximum settings, let the charts fill for 25 seconds, record a DevTools Performance trace
+while scrolling the table, then navigate to Settings and type without applying the draft.
 
 ## Limitations and next steps
 
@@ -155,7 +170,9 @@ every 50 ms = **20,000 updates/s**, measured 20,000/s):
 - The price model is a bounded random walk, not an exchange model; there is no order matching.
 - A low-severity Dependabot alert for `minimatch` is dev-only and pinned by Nx; it will go away
   with an Nx update.
-- Next: an `OffscreenCanvas` sparkline per row, and a WebSocket transport behind the same protocol.
+- Chart history is local to the dashboard view and restarts on navigation; the run's metrics do not.
+- Next: a WebSocket transport behind the same protocol. OffscreenCanvas is unnecessary for two
+  bounded, non-animated charts unless profiling demonstrates a bottleneck.
 
 ## AI-assisted development
 

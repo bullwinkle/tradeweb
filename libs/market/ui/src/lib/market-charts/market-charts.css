@@ -1,0 +1,107 @@
+:host {
+  --tw-focus-ring: var(--tw-chart-positive);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: var(--tw-space-3);
+  min-block-size: 0;
+  min-inline-size: 0;
+  container-type: inline-size;
+}
+
+.chart-panel {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: var(--tw-space-3) var(--tw-space-4);
+  border: var(--tw-border-width) solid var(--tw-chart-grid);
+  border-radius: var(--tw-radius-3);
+  background: var(--tw-chrome);
+  color: var(--tw-chrome-text);
+}
+
+.chart-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--tw-space-2);
+}
+
+h2 {
+  margin: 0;
+  font-size: var(--tw-font-size-md);
+  font-weight: var(--tw-font-weight-bold);
+
+  span {
+    color: var(--tw-chart-muted);
+    font-weight: normal;
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tw-space-1) var(--tw-space-4);
+  margin: var(--tw-space-1) 0;
+  font-size: var(--tw-font-size-sm);
+}
+
+.last {
+  color: var(--tw-chart-positive);
+}
+
+.reference {
+  color: var(--tw-chart-reference);
+}
+
+.negative {
+  color: var(--tw-chart-negative);
+}
+
+.plot {
+  position: relative;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+canvas {
+  display: block;
+  /* Canvas pixels keep their palette in high-contrast mode, so retain its matching background. */
+  forced-color-adjust: none;
+  background: var(--tw-chrome);
+}
+
+select {
+  padding: var(--tw-space-1) var(--tw-space-2);
+  border: var(--tw-border-width) solid var(--tw-chart-muted);
+  border-radius: var(--tw-radius-1);
+  background: var(--tw-chrome);
+  color: var(--tw-chrome-text);
+  font: inherit;
+  font-size: var(--tw-font-size-sm);
+}
+
+.badge,
+.footnote {
+  color: var(--tw-chart-muted);
+  font-size: var(--tw-font-size-sm);
+}
+
+.footnote {
+  margin: var(--tw-space-1) 0 0;
+}
+
+@container (width < 45rem) {
+  .book-panel {
+    display: none;
+  }
+
+  .price-panel {
+    grid-column: 1 / -1;
+  }
+
+  .footnote {
+    display: none;
+  }
+}

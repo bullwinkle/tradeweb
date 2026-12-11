@@ -1,0 +1,44 @@
+<section class="chart-panel price-panel" aria-label="Price analysis">
+  <div class="chart-heading">
+    <div>
+      <h2>Price action <span>/ USD</span></h2>
+      <p class="legend">
+        <span class="last">Last {{ price() }}</span
+        ><span class="reference">VWAP {{ vwap() }}</span>
+      </p>
+    </div>
+    <select
+      #selection
+      aria-label="Chart instrument"
+      [value]="symbol()"
+      (change)="symbol.set(selection.value)"
+    >
+      @for (instrument of snapshot().instruments; track instrument.symbol) {
+        <option [value]="instrument.symbol">{{ instrument.symbol }}</option>
+      }
+    </select>
+  </div>
+  <div class="plot">
+    <canvas #priceCanvas role="img" [attr.aria-label]="priceDescription()"></canvas>
+  </div>
+  <p class="footnote">Recent sampled prices · horizontal axis: run updates</p>
+</section>
+<section class="chart-panel book-panel" aria-label="Order-book pressure">
+  <div class="chart-heading">
+    <div>
+      <h2>Book pressure</h2>
+      <p class="legend">
+        <span class="last">+ Bid-heavy</span><span class="negative">− Ask-heavy</span>
+      </p>
+    </div>
+    <span class="badge">LIVE BOOK</span>
+  </div>
+  <div class="plot">
+    <canvas
+      #bookCanvas
+      role="img"
+      aria-label="Latest order-book imbalance per instrument, from minus one to plus one. Exact values are in the instrument table."
+    ></canvas>
+  </div>
+  <p class="footnote">Latest quote · not trading volume</p>
+</section>

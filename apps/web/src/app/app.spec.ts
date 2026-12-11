@@ -7,13 +7,25 @@ import {
 } from '@tradeweb/market-data-access/testing';
 import { App } from './app';
 import { appConfig } from './app.config';
+import { MARKET_CHART_FACTORY, type MarketChart } from '@tradeweb/market-ui';
 
 describe('App', () => {
   let workers: FakeProducerWorkers;
 
   async function bootstrap(url: string) {
     TestBed.configureTestingModule({
-      providers: [...appConfig.providers, ...provideFakeProducerWorkers(workers)],
+      providers: [
+        ...appConfig.providers,
+        ...provideFakeProducerWorkers(workers),
+        {
+          provide: MARKET_CHART_FACTORY,
+          useValue: (_canvas: HTMLCanvasElement, { data }: { data: MarketChart['data'] }) => ({
+            data,
+            update: vi.fn(),
+            destroy: vi.fn(),
+          }),
+        },
+      ],
     });
     const fixture = TestBed.createComponent(App);
     const router = TestBed.inject(Router);

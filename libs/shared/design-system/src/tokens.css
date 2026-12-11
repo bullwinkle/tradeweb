@@ -25,16 +25,26 @@
   --tw-color-red-95: #2d1214;
 
   /* Semantic colours (WCAG AA: text ≥ 4.5:1, UI indicators ≥ 3:1 on their surfaces) */
-  --tw-surface-0: light-dark(var(--tw-color-gray-0), var(--tw-color-night-0));
-  --tw-surface-1: light-dark(var(--tw-color-gray-5), var(--tw-color-night-10));
+  --tw-surface-0: light-dark(#edf2f7, #090f1a);
+  --tw-surface-1: light-dark(#ffffff, #111c2c);
+  --tw-surface-2: light-dark(#f5f8fc, #18283a);
   --tw-text: light-dark(var(--tw-color-gray-90), var(--tw-color-night-90));
   --tw-text-muted: light-dark(var(--tw-color-gray-60), var(--tw-color-night-60));
-  --tw-border: light-dark(var(--tw-color-gray-20), var(--tw-color-night-30));
-  --tw-accent: light-dark(var(--tw-color-blue-50), var(--tw-color-blue-30));
+  --tw-border: light-dark(#d5dfe9, #293a50);
+  --tw-accent: light-dark(#006e64, #49dfc2);
   --tw-on-accent: light-dark(var(--tw-color-gray-0), var(--tw-color-night-0));
   --tw-danger: light-dark(var(--tw-color-red-50), var(--tw-color-red-30));
   --tw-danger-surface: light-dark(var(--tw-color-red-5), var(--tw-color-red-95));
   --tw-focus-ring: var(--tw-accent);
+  --tw-chrome: #0c1828;
+  --tw-chrome-text: #f0f5fc;
+  --tw-chart-positive: #49dfc2;
+  --tw-chart-negative: #ff829c;
+  --tw-chart-reference: #f2c573;
+  --tw-chart-muted: #a9bad0;
+  --tw-chart-grid: #28384d;
+  --tw-chart-fill: #49dfc218;
+  --tw-panel-shadow: 0 2px 8px #08162808;
 
   /* Spacing (4 px grid) */
   --tw-space-1: 0.25rem;
@@ -47,6 +57,7 @@
   /* Shape */
   --tw-radius-1: 0.25rem;
   --tw-radius-2: 0.5rem;
+  --tw-radius-3: 0.875rem;
   --tw-border-width: 1px;
   --tw-focus-ring-width: 2px;
 
@@ -60,7 +71,7 @@
   --tw-line-height: 1.5;
 
   /* Layout */
-  --tw-content-max-width: 72rem;
+  --tw-content-max-width: 100rem;
 
   /* Effects */
   --tw-opacity-disabled: 0.6;

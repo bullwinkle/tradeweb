@@ -1,11 +1,11 @@
 import { Component, inject } from '@angular/core';
 import { MarketProducer } from '@tradeweb/market-data-access';
-import { MarketTable, ProducerPanel } from '@tradeweb/market-ui';
+import { MarketCharts, MarketTable, ProducerPanel } from '@tradeweb/market-ui';
 
 /** Live metrics of the active run. Reads the app-wide producer; never creates one. */
 @Component({
   selector: 'tw-dashboard-page',
-  imports: [MarketTable, ProducerPanel],
+  imports: [MarketCharts, MarketTable, ProducerPanel],
   templateUrl: './dashboard-page.html',
   styleUrl: './dashboard-page.css',
 })

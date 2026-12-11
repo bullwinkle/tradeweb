@@ -54,6 +54,67 @@ test.describe('market producer', () => {
     await expectAccessibleInBothSchemes(page, makeAxeBuilder);
   });
 
+  test('fits the dashboard to the viewport with only the table scrolling (R37)', async ({
+    page,
+  }) => {
+    await page.goto('/settings');
+    await page.getByLabel('Instrument count').fill('50');
+    await page.getByLabel('Updates per batch').fill('1000');
+    await page.getByLabel('Batch interval (ms)').fill('50');
+    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await page.getByRole('link', { name: 'Dashboard' }).click();
+    await expect(page.getByRole('rowheader')).toHaveCount(50);
+    const table = page.getByRole('region', { name: 'Instrument metrics since the run started' });
+    const main = page.getByRole('main');
+
+    for (const [width, height] of [
+      [1440, 900],
+      [1280, 720],
+      [768, 600],
+      [390, 844],
+      [844, 390],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await expect
+        .poll(() =>
+          main.evaluate((element) => ({
+            documentOverflow: document.documentElement.scrollHeight - window.innerHeight,
+            documentWidthOverflow: document.documentElement.scrollWidth - window.innerWidth,
+            mainOverflow: element.scrollHeight - element.clientHeight,
+          })),
+        )
+        .toEqual({ documentOverflow: 0, documentWidthOverflow: 0, mainOverflow: 0 });
+      await expect
+        .poll(() =>
+          table.evaluate(
+            (element) => element.clientHeight > 80 && element.scrollHeight > element.clientHeight,
+          ),
+        )
+        .toBe(true);
+    }
+
+    await table.press('End');
+    await expect.poll(() => table.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+    expect(await main.evaluate((element) => element.scrollTop)).toBe(0);
+    await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+  });
+
+  test('shows live price and book charts with an accessible instrument selector (R12, R37)', async ({
+    page,
+  }) => {
+    await page.goto('/dashboard');
+    const price = page.getByRole('img', { name: /Price history for ALFA/ });
+    await expect(price).toHaveAccessibleName(/Last price \$[\d,.]+; run VWAP \$[\d,.]+/);
+    await expect(page.getByRole('img', { name: /Latest order-book imbalance/ })).toBeVisible();
+
+    await page.getByRole('combobox', { name: 'Chart instrument' }).selectOption('BETA');
+    const selected = page.getByRole('img', { name: /Price history for BETA/ });
+    await expect(selected).toHaveAccessibleName(/Last price \$[\d,.]+; run VWAP \$[\d,.]+/);
+    await expect(selected).toBeVisible();
+    const previous = await selected.getAttribute('aria-label');
+    await expect(selected).not.toHaveAttribute('aria-label', previous ?? '');
+  });
+
   test('keeps a paused run and its totals across navigation, then resumes (R13, R15, R24)', async ({
     page,
   }) => {

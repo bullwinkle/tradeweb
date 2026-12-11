@@ -1,4 +1,10 @@
-<h1>Market dashboard</h1>
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">MARKET OVERVIEW</p>
+    <h1>Market dashboard</h1>
+  </div>
+  <p class="page-note">Live signals. Every trade accounted for.</p>
+</div>
 <tw-producer-panel
   [status]="producer.status()"
   [runId]="producer.runId()"
@@ -10,6 +16,7 @@
   (resumeRequested)="producer.resume()"
   (retryRequested)="producer.retry()"
 />
+<tw-market-charts [snapshot]="producer.snapshot()" [runId]="producer.runId()" />
 <tw-market-table
   caption="Instrument metrics since the run started"
   [instruments]="producer.snapshot().instruments"
