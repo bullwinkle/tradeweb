@@ -89,17 +89,17 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v5
 
+      # -L: a custom domain may redirect http to https.
       - name: Smoke-test the live site
         env:
           SITE: ${{ steps.deployment.outputs.page_url }}
         run: |
           for attempt in $(seq 12); do
-            curl -fsS -o /dev/null "${SITE}settings" && break
+            curl -fsSL -o /dev/null "${SITE}settings" && break
             sleep 5
           done
-          curl -fsS -o /dev/null "${SITE}settings"
-          type=$(curl -fsSI "${SITE}wasm/market-producer.wasm" | tr -d '\r' |
-            awk -F': ' 'tolower($1) == "content-type" { print $2 }')
+          curl -fsSL -o /dev/null "${SITE}settings"
+          type=$(curl -fsSL -o /dev/null -w '%{content_type}' "${SITE}wasm/market-producer.wasm")
           if [ "$type" != application/wasm ]; then
             echo "::error::market-producer.wasm is served as '$type', expected application/wasm"
             exit 1
