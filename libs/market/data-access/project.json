@@ -1,0 +1,10 @@
+{
+  "name": "market-data-access",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/market/data-access/src",
+  "prefix": "tw",
+  "projectType": "library",
+  "tags": ["type:data-access", "scope:market"],
+  "// targets": "to see all targets run: nx show project market-data-access --web",
+  "targets": {}
+}
