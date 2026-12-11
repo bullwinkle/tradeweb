@@ -1,0 +1,71 @@
+/*
+ * TradeWeb design tokens. Imported once by the app into the `tokens` cascade layer.
+ *
+ * Tiers: primitive (`--tw-color-*`) → semantic (`--tw-surface-*`, `--tw-text-*`, …).
+ * Components consume semantic tokens only. Light and dark themes come from `light-dark()`,
+ * driven by `color-scheme` on the root.
+ */
+:root {
+  /* Primitives */
+  --tw-color-gray-0: #ffffff;
+  --tw-color-gray-5: #f6f8fa;
+  --tw-color-gray-20: #d0d7de;
+  --tw-color-gray-60: #57606a;
+  --tw-color-gray-90: #1f2328;
+  --tw-color-night-0: #0d1117;
+  --tw-color-night-10: #161b22;
+  --tw-color-night-30: #30363d;
+  --tw-color-night-60: #9198a1;
+  --tw-color-night-90: #e6edf3;
+  --tw-color-blue-50: #0969da;
+  --tw-color-blue-30: #4493f8;
+  --tw-color-red-50: #cf222e;
+  --tw-color-red-30: #f85149;
+  --tw-color-red-5: #ffebe9;
+  --tw-color-red-95: #2d1214;
+
+  /* Semantic colours (WCAG AA: text ≥ 4.5:1, UI indicators ≥ 3:1 on their surfaces) */
+  --tw-surface-0: light-dark(var(--tw-color-gray-0), var(--tw-color-night-0));
+  --tw-surface-1: light-dark(var(--tw-color-gray-5), var(--tw-color-night-10));
+  --tw-text: light-dark(var(--tw-color-gray-90), var(--tw-color-night-90));
+  --tw-text-muted: light-dark(var(--tw-color-gray-60), var(--tw-color-night-60));
+  --tw-border: light-dark(var(--tw-color-gray-20), var(--tw-color-night-30));
+  --tw-accent: light-dark(var(--tw-color-blue-50), var(--tw-color-blue-30));
+  --tw-on-accent: light-dark(var(--tw-color-gray-0), var(--tw-color-night-0));
+  --tw-danger: light-dark(var(--tw-color-red-50), var(--tw-color-red-30));
+  --tw-danger-surface: light-dark(var(--tw-color-red-5), var(--tw-color-red-95));
+  --tw-focus-ring: var(--tw-accent);
+
+  /* Spacing (4 px grid) */
+  --tw-space-1: 0.25rem;
+  --tw-space-2: 0.5rem;
+  --tw-space-3: 0.75rem;
+  --tw-space-4: 1rem;
+  --tw-space-6: 1.5rem;
+  --tw-space-8: 2rem;
+
+  /* Shape */
+  --tw-radius-1: 0.25rem;
+  --tw-radius-2: 0.5rem;
+  --tw-border-width: 1px;
+  --tw-focus-ring-width: 2px;
+
+  /* Typography */
+  --tw-font-family: system-ui, sans-serif;
+  --tw-font-size-sm: 0.875rem;
+  --tw-font-size-md: 1rem;
+  --tw-font-size-lg: 1.25rem;
+  --tw-font-size-xl: 1.5rem;
+  --tw-font-weight-bold: 600;
+  --tw-line-height: 1.5;
+
+  /* Layout */
+  --tw-content-max-width: 72rem;
+
+  /* Effects */
+  --tw-opacity-disabled: 0.6;
+
+  /* Stacking (z-index) */
+  --tw-layer-sticky: 1;
+  --tw-layer-sticky-corner: 2;
+}

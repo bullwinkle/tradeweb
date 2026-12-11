@@ -24,7 +24,8 @@
       "@tradeweb/market-domain": ["./libs/market/domain/src/index.ts"],
       "@tradeweb/market-producer": ["./libs/market/producer/src/index.ts"],
       "@tradeweb/market-data-access": ["./libs/market/data-access/src/index.ts"],
-      "@tradeweb/market-data-access/testing": ["./libs/market/data-access/src/testing.ts"]
+      "@tradeweb/market-data-access/testing": ["./libs/market/data-access/src/testing.ts"],
+      "@tradeweb/shared-design-system": ["./libs/shared/design-system/src/index.ts"]
     }
   },
   "angularCompilerOptions": {
