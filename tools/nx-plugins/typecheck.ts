@@ -8,16 +8,21 @@ import {
 import { existsSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 
-export interface AngularTypecheckOptions {
+export interface TypecheckOptions {
   targetName?: string;
 }
 
 /**
- * Infers a cached `typecheck` target for every Angular project (app or lib),
- * type-checking sources, specs and templates via `ngc --noEmit` (strictTemplates).
- * `@nx/js/typescript` does not infer one for Angular's solution-style tsconfigs.
+ * Infers a cached `typecheck` target for every app and lib with a `project.json`, covering
+ * sources **and specs**:
+ * - Angular projects: `ngc --noEmit` (also checks templates under strictTemplates). `@nx/js/typescript`
+ *   does not infer one for Angular's solution-style tsconfigs.
+ * - Other TypeScript projects: `tsc --noEmit`. `@nx/js/typescript` only checks `tsconfig.lib.json`,
+ *   and Vitest strips types without checking them, so spec type errors would otherwise go unnoticed.
+ *
+ * Registered after `@nx/js/typescript` in nx.json, so this target wins.
  */
-export const createNodes: CreateNodes<AngularTypecheckOptions> = [
+export const createNodes: CreateNodes<TypecheckOptions> = [
   '**/tsconfig.{app,lib}.json',
   (configFiles, options, context) =>
     createNodesFromFiles(
@@ -30,19 +35,18 @@ export const createNodes: CreateNodes<AngularTypecheckOptions> = [
 
 function inferTypecheckTarget(
   configFile: string,
-  { targetName = 'typecheck' }: AngularTypecheckOptions,
+  { targetName = 'typecheck' }: TypecheckOptions,
   workspaceRoot: string,
 ): CreateNodesResult {
   const projectRoot = dirname(configFile);
   const absoluteRoot = join(workspaceRoot, projectRoot);
 
-  if (
-    !existsSync(join(absoluteRoot, 'project.json')) ||
-    !isAngularProject(join(absoluteRoot, 'tsconfig.json'))
-  ) {
+  if (!existsSync(join(absoluteRoot, 'project.json'))) {
     return {};
   }
 
+  const angular = isAngularProject(join(absoluteRoot, 'tsconfig.json'));
+  const compiler = angular ? 'ngc' : 'tsc';
   const tsconfigs = [basename(configFile), 'tsconfig.spec.json'].filter((file) =>
     existsSync(join(absoluteRoot, file)),
   );
@@ -53,15 +57,19 @@ function inferTypecheckTarget(
     inputs: [
       'default',
       '^production',
-      { externalDependencies: ['typescript', '@angular/compiler-cli'] },
+      {
+        externalDependencies: angular ? ['typescript', '@angular/compiler-cli'] : ['typescript'],
+      },
     ],
     options: {
       cwd: projectRoot,
-      command: tsconfigs.map((file) => `ngc -p ${file} --noEmit`).join(' && '),
+      command: tsconfigs.map((file) => `${compiler} -p ${file} --noEmit`).join(' && '),
     },
     metadata: {
-      technologies: ['typescript', 'angular'],
-      description: 'Type-checks sources, specs and templates with the Angular compiler.',
+      technologies: angular ? ['typescript', 'angular'] : ['typescript'],
+      description: angular
+        ? 'Type-checks sources, specs and templates with the Angular compiler.'
+        : 'Type-checks sources and specs with the TypeScript compiler.',
     },
   };
 
