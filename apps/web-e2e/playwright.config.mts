@@ -40,9 +40,9 @@ export default defineConfig({
     video: 'retain-on-failure',
   },
   webServer: {
-    command: isCI ? 'npx nx run web:serve-static' : 'npx nx run web:serve',
+    command: allBrowsers ? 'npx nx run web:serve-static' : 'npx nx run web:serve',
     url: baseURL,
-    reuseExistingServer: !isCI,
+    reuseExistingServer: !allBrowsers,
     cwd: workspaceRoot,
     timeout: 120_000,
   },

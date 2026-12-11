@@ -132,6 +132,10 @@ Unit tests never wait in real time: the clock, scheduler, seed and worker factor
 timers are faked. Coverage gates: 85 % statements, 80 % branches, 85 % functions and lines per
 project. Test titles carry the requirement ids they prove (for example `(R26)`).
 
+`npm run e2e:all` starts its own production server, as CI does; it never reuses a development
+server. Stop any server on port 4200 before running it. `npm run e2e` remains the fast,
+Chromium-only development check.
+
 ## Performance
 
 Measured on the production build in Chrome at the maximum settings (50 instruments, 1,000 updates
