@@ -6,7 +6,7 @@ every requirement to its implementation and tests.
 
 ## 1. Requirement checklist
 
-Every "must", metric rule and edge case from the spec, numbered for traceability (§ 14).
+Every "must", metric rule and edge case from the spec, numbered for traceability (§ 16).
 
 **General**
 
@@ -127,13 +127,13 @@ renders at most once per animation frame.
 | Angular's builder bundles workers with esbuild **without plugins** (`plugins: undefined`), so `.wasm` imports don't work in a worker | Ship the `.wasm` as a static asset and load it with `instantiateStreaming(fetch(url))` (+ `arrayBuffer` fallback). Proven first in the walking skeleton.       |
 | Sub-path hosting (`/tradeweb/`) breaks asset URLs                                                                                    | Resolve the `.wasm` URL relative to the worker script, which the builder emits at the app's base path. Verified on a production build served under a sub-path. |
 | Stale `.wasm` cached after a deploy (ABI drift between worker and module)                                                            | `abi_version()` export checked at load (clear error), and `fetch(…, { cache: 'no-cache' })` revalidates.                                                       |
-| Float precision of cumulative sums                                                                                                   | Exact accumulation: bounded per-batch partials in `float64`, cumulative notional in `bigint` (§ 9).                                                            |
+| Float precision of cumulative sums                                                                                                   | Exact accumulation: Σ(price × qty) stays in `float64` while provably exact, then folds into a `bigint` (§ 9).                                                  |
 | Main-thread jank at 20k updates/s                                                                                                    | Aggregation in the worker; cumulative snapshots; rAF conflation; no per-update objects or messages.                                                            |
 | Late events from a previous run corrupt a new run                                                                                    | Monotonic `runId` on every command and event; guarded in both the store and the engine.                                                                        |
 | Extra producers on navigation                                                                                                        | One root-level store owns the only worker; tested with a counting fake factory.                                                                                |
 | Rust/Wasm toolchain drift between laptops and CI                                                                                     | The crate's `rust-toolchain.toml` pins channel, target and components. Nx caches the Wasm build by its inputs.                                                 |
 | Pages requires a public repository on GitHub Free                                                                                    | The owner made the repository public and enabled Pages; until then the deploy built but skipped publishing.                                                    |
-| Screen-reader noise from a fast-changing live region                                                                                 | Only the state word lives in `role="status"`; counters and the table are outside live regions.                                                                 |
+| Screen-reader noise from a fast-changing live region                                                                                 | Only the short state line (state and run number) is in `role="status"`; counters and the table are outside live regions.                                       |
 
 ## 5. Libraries, tags and dependencies
 
@@ -143,13 +143,14 @@ renders at most once per animation frame.
 | `market-domain`            | `libs/market/domain`            | `type:domain`, `scope:market`                        | Symbols, record layout, settings model + defaults + pure validation, metric accumulator and snapshot, rate meter, worker protocol types. Framework-free.                                                                        |
 | `market-producer`          | `libs/market/producer`          | `type:data-access`, `scope:market`, `runtime:worker` | Worker side: Wasm loader + adapter, drift-compensating scheduler with injectable clock, run lifecycle engine, thin `producer.worker.ts`, `createProducerWorker()` factory. Framework-free (lint-enforced via `runtime:worker`). |
 | `market-data-access`       | `libs/market/data-access`       | `type:data-access`, `scope:market`                   | Root `MarketProducer` signal store: owns the single worker, commands, `runId` guard, rAF conflation, status and errors, bootstrap provider.                                                                                     |
-| `market-ui`                | `libs/market/ui`                | `type:ui`, `scope:market`                            | Presentational metrics table, status display, formatting pipes.                                                                                                                                                                 |
+| `market-ui`                | `libs/market/ui`                | `type:ui`, `scope:market`                            | Presentational metrics table, producer panel (status, stats, Pause/Resume), error alert with Retry, number formatting.                                                                                                          |
 | `market-feature-dashboard` | `libs/market/feature-dashboard` | `type:feature`, `scope:market`                       | Routed dashboard page (`DASHBOARD_ROUTES`): table, Pause/Resume, status.                                                                                                                                                        |
-| `market-feature-settings`  | `libs/market/feature-settings`  | `type:feature`, `scope:market`                       | Routed settings page (`SETTINGS_ROUTES`): Signal Forms draft, Apply.                                                                                                                                                            |
+| `market-feature-settings`  | `libs/market/feature-settings`  | `type:feature`, `scope:market`                       | Routed settings page (`SETTINGS_ROUTES`): Signal Forms draft, Apply, active run status and Retry.                                                                                                                               |
 | `shared-design-system`     | `libs/shared/design-system`     | `type:design-system`, `scope:shared`                 | `--tw-*` CSS tokens (primitive → semantic), light/dark, forced colors.                                                                                                                                                          |
 
 No `shared/ui` or `shared/util-*`: nothing is reused across scopes yet, so they would not earn
-their place. Formatting lives in `market-ui` as pure functions behind pure pipes.
+their place. Formatting lives in `market-ui` as pure functions over cached `Intl.NumberFormat`
+instances, applied once per snapshot in the table's `computed` view model.
 
 ```mermaid
 graph TD
@@ -215,7 +216,7 @@ Plain C ABI, no wasm-bindgen: no glue code, a few-KB binary, zero-copy reads.
 | `abi_version() -> u32`                          | Bumped on any breaking change; checked by the loader.                                                   |
 | `init(instrument_count: u32, seed: u32) -> u32` | (Re)creates generator state. `0` = ok, `1` = instrument count outside 1–50.                             |
 | `generate(batch_size: u32) -> u32`              | Writes `min(batch_size, 1000)` records into the output buffer and returns the count. `0` before `init`. |
-| `buffer_ptr() -> u32`                           | Byte offset of the output buffer (stable after `init`).                                                 |
+| `buffer_ptr() -> *const i32`                    | Byte offset (a `u32` on wasm32) of the output buffer. Stable until the next `init`; null before it.     |
 
 Record layout: 7 × `i32` (28 bytes), little-endian, consecutive records.
 
@@ -228,7 +229,8 @@ JS reads the buffer through `new Int32Array(memory.buffer, ptr, n × 7)`. The vi
 `market-domain` (presentation data stays out of the generator).
 
 **Price model** (all integers, per instrument): bid does a relative random walk with steps
-uniform in `±max(1, bid/1000)` cents (≤ 0.1 %), clamped to [$1.00, $100,000.00]. Spread is
+uniform in `±max(1, bid/1000)` cents (≤ 0.1 %), starting in [$20, $500] and clamped to
+[$1.00, $99,900.00], so the ask stays below $100,000 (10⁷ cents). Spread is
 `1 + uniform(0..=bid/2500)` cents, so bid < ask. Trade price is the bid or the ask with equal
 probability. Trade quantity ∈ [1, 500], book quantities ∈ [0, 2,000]. The instrument is uniform
 per update (repeats allowed). PRNG: SplitMix64 seeded from a `u32`; bounded draws use Lemire's
@@ -247,25 +249,28 @@ type ProducerCommand =
 type ProducerEvent =
   | { type: 'started'; runId: number }
   | { type: 'snapshot'; runId: number; snapshot: MarketSnapshot }
-  | { type: 'error'; runId: number; error: ProducerError };
+  | { type: 'failed'; runId: number; error: ProducerError };
 ```
 
 - The worker ignores `pause`/`resume` for a run other than its active one, and a `start` whose run
   was superseded while the Wasm module was still loading.
 - The store ignores every event whose `runId` is not the active run.
+- `ProducerError` is `{ code, message }`; the codes are listed in § 13.
 - Snapshots are structured-cloned (≤ 50 rows, ≤ 20/s); transferables would not pay for themselves.
 
 ## 9. Numeric precision
 
-| Quantity      | Representation                                                                                         | Headroom at 20,000 updates/s (worst case: one instrument, max values) |
-| ------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| Prices        | `i32` cents in Wasm, `number` in JS                                                                    | Max $100,000.00 = 10⁷ cents ≪ 2³¹                                     |
-| Volume        | `number` (`Float64Array`)                                                                              | 500 × 20,000 = 10⁷/s → 2⁵³ reached after ~28 years                    |
-| Σ price × qty | per batch: `Float64Array` partials (≤ 1,000 × 10⁷ × 500 = 5 × 10¹² < 2⁵³, exact); cumulative: `bigint` | unbounded, exact forever                                              |
-| Total updates | `number`                                                                                               | ~14,000 years                                                         |
-| VWAP          | `Number(notional) / volume`, fractional cents                                                          | relative error ~10⁻¹⁶; rounded to cents only by the formatter (R34)   |
+| Quantity      | Representation                                                                                                       | Headroom at 20,000 updates/s (worst case: one instrument, max values) |
+| ------------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Prices        | `i32` cents in Wasm, `number` in JS                                                                                  | Below $100,000.00 = 10⁷ cents ≪ 2³¹                                   |
+| Volume        | `number` (float64 integer)                                                                                           | 500 × 20,000 = 10⁷/s → 2⁵³ reached after ~28 years                    |
+| Σ price × qty | per instrument: a `float64` integer while `Number.isSafeInteger` holds for the next sum, then folded into a `bigint` | unbounded, exact forever                                              |
+| Total updates | `number`                                                                                                             | ~14,000 years                                                         |
+| VWAP          | `notional / volume` in `bigint` for whole cents, plus `remainder / volume` for the fraction                          | relative error ~10⁻¹⁶; rounded to cents only by the formatter (R34)   |
 
-The partial-then-bigint fold costs ≤ 50 bigint additions per batch, instead of one per update.
+One trade adds at most 10⁷ × 500 = 5 × 10⁹, so a fold into `bigint` happens about once per 1.8
+million trades per instrument. The only other `bigint` work is one division per instrument per
+snapshot (≤ 50 × 20/s). Tests cover a single trade above 2⁵³ and a cumulative sum passing 2⁵³.
 
 ## 10. Run lifecycle
 
@@ -279,20 +284,22 @@ stateDiagram-v2
   running --> initializing: apply (new runId, totals cleared)
   paused --> initializing: apply (starts even if paused)
   running --> error: worker error / messageerror
-  error --> initializing: retry (terminate + new worker) / apply
+  error --> initializing: retry / apply (new worker)
 ```
 
 - **Startup:** an app initializer starts the producer with the defaults, whatever the first route
   (a deep link to `/settings` included) (R23).
 - **Single producer:** the root store creates one worker for the app's lifetime. Apply reuses it
-  (new run); only Retry terminates and replaces it (R25, R39).
+  (new run). A failure terminates it; Retry (or Apply) then starts exactly one replacement
+  (R25, R39).
 - **Apply:** new `runId`, rows reset to "no data" for the new instrument count, `start` sent;
   generation starts even if paused (R21, R22).
 - **Pause/resume:** pause stops the scheduler, keeps the accumulator. Resume re-baselines the
   schedule, so the paused interval produces nothing (R15).
-- **Cleanup:** the store terminates the worker on Retry and when the root injector is destroyed, and
-  cancels its pending animation frame. Inside the worker, `init` replaces the Rust state, and the
-  scheduler timer is cleared on pause and on every new run (R39).
+- **Cleanup:** the store terminates the worker on any failure and when the root injector is
+  destroyed, detaching its handlers first, and cancels its pending animation frame. Inside the
+  worker, `init` replaces the Rust state, and the scheduler timer is cleared on pause and on every
+  new run (R39).
 
 ## 11. Scheduling
 
@@ -310,51 +317,61 @@ runs in the worker, so the main thread's rendering can't delay generation and vi
   shift as digits change).
 - No virtualization: at most 50 rows, far below the ~200-row threshold in `AGENTS.md`.
 - Measured updates/s: a trailing 1-second window computed in the worker (domain `RateMeter`).
-- Accessibility: only the state word is in `role="status"`; the table and the counters are not live
-  regions. Navigation links use `aria-current="page"`; every route has a title.
+- Performance check (production build, Chrome DevTools, maximum settings 50 × 1,000 every 50 ms;
+  measured 20,000 updates/s): the worker is ~0.5 % busy (~0.23 ms per batch). On the main thread
+  there are no long tasks or long animation frames over 50 ms, DOM text updates cost under 1 % of
+  the time, scrolling frames stay at 16.7 ms (max 17.7 ms) and CLS is 0. Typing in Settings at
+  that rate has an input delay of at most 2 ms.
+- Accessibility: only the short state line is in `role="status"`; the table and the counters are
+  not live regions. Inline form errors reserve their line, so showing one on blur never moves Apply
+  between mousedown and mouseup (which would swallow the click). Navigation links use
+  `aria-current="page"`; every route has a title.
 
 ## 13. Errors and cleanup
 
-| Failure                              | Detected in             | Surfaced as                                                          |
-| ------------------------------------ | ----------------------- | -------------------------------------------------------------------- |
-| `new Worker()` throws                | store                   | `worker-unavailable`: "The market data worker could not be started." |
-| Worker script fails / uncaught error | store (`error` event)   | `worker-crashed`                                                     |
-| Undecodable message                  | store (`messageerror`)  | `worker-message`                                                     |
-| `.wasm` HTTP error / network failure | worker (loader)         | `wasm-fetch` (with HTTP status)                                      |
-| Compile failure                      | worker (loader)         | `wasm-compile`                                                       |
-| Instantiate / missing export / ABI   | worker (loader/adapter) | `wasm-instantiate` / `wasm-abi`                                      |
-| Invalid settings (defense in depth)  | worker (engine)         | `invalid-settings`                                                   |
+| Failure                              | Detected in             | Surfaced as                                                         |
+| ------------------------------------ | ----------------------- | ------------------------------------------------------------------- |
+| `new Worker()` throws                | store                   | `worker-unavailable`: "The producer worker could not be started: …" |
+| Worker script fails / uncaught error | store (`error` event)   | `worker-crashed`: "The producer worker stopped: …"                  |
+| Undecodable message                  | store (`messageerror`)  | `message-corrupted`                                                 |
+| `.wasm` HTTP error / network failure | worker (loader)         | `wasm-fetch` (with HTTP status)                                     |
+| Compile failure                      | worker (loader)         | `wasm-compile`                                                      |
+| Instantiate / missing export / ABI   | worker (loader/adapter) | `wasm-instantiate` / `wasm-abi`                                     |
+| Invalid settings (defense in depth)  | worker (engine)         | `invalid-settings`                                                  |
+| Trap while generating a batch        | worker (adapter/engine) | `generator-failed`                                                  |
 
-Every error puts the store in `error` with a human-readable message and a **Retry** action.
+Worker-side failures arrive as a `failed` event. Every error puts the store in `error` with a
+human-readable message and a **Retry** action, on both pages, and terminates the worker.
 
 ## 14. Test strategy and traceability
 
-The full table (R-id → implementation → test) is maintained in § 16 as slices land. Strategy:
+The full table (R-id → implementation → test) is in § 16. Strategy:
 
-| Layer          | Tooling                                      | What                                                                                                                               |
-| -------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Rust generator | `cargo test`                                 | batch sizes, invariants over many seeded batches, continuity/bounded steps, determinism, reset                                     |
-| Wasm contract  | Vitest (node) executing the built `.wasm`    | ABI version, layout, invariants through the real binary; `test` depends on the Wasm `build`                                        |
-| Domain         | Vitest (node)                                | worked example, zero denominators, before-data, isolation, repeats in a batch, precision/headroom, settings boundaries (`it.each`) |
-| Engine         | Vitest (node) + fake timers + fake generator | pause/resume keeps totals and generates nothing while paused, stale commands, overrun skip, errors                                 |
-| Store          | Vitest (jsdom) + DI fake worker factory      | stale events dropped, Apply resets and starts a paused producer, rAF conflation, errors + Retry, cleanup                           |
-| Features/UI    | Vitest + TestBed + `RouterTestingHarness`    | rendering, formatting, Pause/Resume, form validation messages, Apply, navigation creates no producers                              |
-| E2E            | Playwright, real worker + Wasm               | rows + values, pause freezes volume, Apply 3 instruments, navigation keeps state, axe                                              |
+| Layer          | Tooling                                                 | What                                                                                                                                                         |
+| -------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Rust generator | `cargo test`                                            | batch sizes, invariants over many seeded batches, continuity/bounded steps, determinism, reset                                                               |
+| Wasm contract  | Vitest (node) executing the built `.wasm`               | ABI version, layout, invariants through the real binary; `test` depends on the Wasm `build`                                                                  |
+| Domain         | Vitest (node)                                           | worked example, zero denominators, before-data, isolation, repeats in a batch, precision/headroom, settings boundaries (`it.each`)                           |
+| Engine         | Vitest (node) + fake timers + fake generator            | pause/resume keeps totals and generates nothing while paused, stale commands, overrun skip, errors                                                           |
+| Store          | Vitest (jsdom) + DI fake worker factory                 | stale events dropped, Apply resets and starts a paused producer, rAF conflation, errors + Retry, cleanup                                                     |
+| Features/UI    | Vitest + TestBed + `RouterTestingHarness`               | rendering, formatting, Pause/Resume, form validation messages, Apply, navigation creates no producers                                                        |
+| E2E            | Playwright, real worker + Wasm, Chromium/Firefox/WebKit | streaming values, pause + navigation keeps totals, Apply 3 instruments while paused, invalid form (focus, ARIA), Wasm failure + Retry; axe in light and dark |
 
 No test waits on real time: clocks, schedulers, frames and the worker factory are injectable.
 
 ## 15. CI/CD and hosting
 
-- **Toolchain:** `libs/market/producer-wasm/rust-toolchain.toml` (channel, `wasm32-unknown-unknown`, `rustfmt`, `clippy`).
-  The Wasm build is an Nx target with declared inputs/outputs, so it is cached like everything else.
-- **CI** (`ci.yml`): Node + Rust toolchain + Cargo cache, then `nx affected -t lint typecheck test
-build e2e` (3 browsers).
+- **Toolchain:** `libs/market/producer-wasm/rust-toolchain.toml` pins the channel, the
+  `wasm32-unknown-unknown` target, `rustfmt` and `clippy`; rustup installs them on first use. The
+  Wasm build is an Nx target with declared inputs and outputs, so it is cached like everything else.
+- **CI** (`ci.yml`): Node + Rust toolchain + Cargo cache, then `nx format:check` and
+  `nx affected -t lint typecheck test build e2e` (e2e in 3 browsers).
 - **Deploy** (`deploy.yml`, every push to `main`): unit tests + production build with
-  `--base-href /tradeweb/`, `404.html` SPA fallback, then `upload-pages-artifact` + `deploy-pages`.
+  `--base-href /tradeweb/`, SPA entry points, then `upload-pages-artifact` + `deploy-pages`.
   Unit tests and the production build (compile, template type-check, budgets) block deployment;
-  lint and multi-browser e2e run in CI in parallel and don't, to keep push-to-live at about 3
-  minutes during a live interview. A post-deploy smoke step checks that the `/settings` deep link
-  loads and that `.wasm` is served as `application/wasm`.
+  lint and multi-browser e2e run in CI in parallel and don't, to keep push-to-live under 2 minutes
+  (86–113 s measured) during a live interview. A post-deploy smoke step checks that the
+  `/settings` deep link loads and that `.wasm` is served as `application/wasm`.
 - **Hosting:** GitHub Pages with the "GitHub Actions" source. The project site inherits the owner's
   custom domain: <https://bullwinkle.js.org/tradeweb/> (http redirects to https). Pages has no SPA
   rewrites, so the build adds `dashboard.html` and `settings.html` (deep links answer 200) and
@@ -365,4 +382,50 @@ build e2e` (3 browsers).
 
 ## 16. Traceability
 
-Filled in as slices land.
+Paths are relative to `libs/market/` unless they start with `apps/`. Test names are quoted from the
+specs, most of which also carry the R-ids in their titles; `cargo` tests live in
+`producer-wasm/src/*.rs`. "e2e" means `apps/web-e2e/src/market.spec.ts` (real worker + Wasm, three
+browsers).
+
+| Id      | Implementation                                                                                                                  | Tests                                                                                                                                                                                                                         |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1      | `apps/web/src/app/app.routes.ts` lazy-loads `DASHBOARD_ROUTES` and `SETTINGS_ROUTES`                                            | `dashboard.routes.spec.ts`, `settings.routes.spec.ts`; `app.spec.ts` "redirects unknown URLs to the dashboard"; e2e `app-shell.spec.ts`                                                                                       |
+| R2      | `producer-wasm/src/{lib,generator,rng}.rs` (Rust, C ABI)                                                                        | all `cargo` tests; `wasm-generator.spec.ts` runs the compiled module                                                                                                                                                          |
+| R3      | `producer/producer-worker.ts` (`createProducerWorker`), `producer.worker.ts`, `connect-producer.ts`, `load-market-generator.ts` | `producer-worker.spec.ts`; `producer.worker.spec.ts` "streams snapshots from the compiled generator, …"; e2e streaming                                                                                                        |
+| R4      | `domain/instruments.ts`; `ui/market-table` (`@for … track symbol`)                                                              | `instruments.spec.ts`; `dashboard-page.spec.ts` "shows one row per default instrument, …"; e2e streaming                                                                                                                      |
+| R5–R9   | `domain/market-accumulator.ts` (`addBatch`, `metrics`)                                                                          | `market-accumulator.spec.ts`: "reproduces the worked example …", "accumulates volume and VWAP across batches", "counts every trade of an instrument repeated within a batch …"                                                |
+| R10     | `domain/market-metrics.ts` (`emptySnapshot`); the store starts from it                                                          | `market-accumulator.spec.ts` and `market-metrics.spec.ts` "… unavailable values and zero volume …"; `market-producer.spec.ts`, `market-table.spec.ts`, `dashboard-page.spec.ts` (R10)                                         |
+| R11     | `vwap()` and `imbalance()` return `null`; `ui/not-available` renders "—"                                                        | "reports no VWAP while the traded volume is zero", "reports no imbalance when both book quantities are zero"; `not-available.spec.ts`; `dashboard-page.spec.ts` (R11)                                                         |
+| R12     | `ui/format.ts` (`formatCents`, `formatImbalance`)                                                                               | `format.spec.ts`; `market-table.spec.ts` "formats the worked example"; e2e streaming                                                                                                                                          |
+| R13     | `ui/producer-panel`; store `pause()` / `resume()`                                                                               | `producer-panel.spec.ts`; `dashboard-page.spec.ts`; `market-producer.spec.ts` "pause and resume"; e2e pause                                                                                                                   |
+| R14     | store `status`, `updatesPerSecond`; `ui/producer-panel`                                                                         | `market-producer.spec.ts` "is initializing until the worker reports the run started, then running"; `rate-meter.spec.ts`                                                                                                      |
+| R15     | `producer/batch-scheduler.ts`, `producer-engine.ts`                                                                             | "resumes one interval after start, without catching up on the stopped period"; "pauses without losing totals and generates nothing for the paused interval"; store "keeps values and totals while paused, …"; e2e pause       |
+| R16     | accumulator + `format.ts`                                                                                                       | "reproduces the worked example from the specification"; "formats the worked example"                                                                                                                                          |
+| R17     | `domain/producer-settings.ts` (`SETTING_RULES`, `DEFAULT_SETTINGS`, `validateSetting`); `feature-settings/settings-form.ts`     | boundary tables in `producer-settings.spec.ts` and `settings-form.spec.ts` (0/1/50/51, 0/1/1000/1001, 49/50/2000/2001); `settings-page.spec.ts`; e2e invalid settings                                                         |
+| R18     | integer rule in `validateSetting`, reused by the form schema and the engine                                                     | "rejects a value that is %s"; "rejects %s (R17, R18)" (decimal, NaN, empty); "explains an empty value"                                                                                                                        |
+| R19     | `Generator::next_update` picks the instrument per update; `nominalUpdatesPerSecond`                                             | `instruments_repeat_within_a_batch_and_all_get_picked`; "picks instruments per update, with repeats within a batch"; "computes the nominal rate across all instruments …"                                                     |
+| R20     | `settings-page`: local Signal Forms draft; `apply()` is the only producer call                                                  | "does not touch the producer while editing"; "discards edits or restores the defaults without applying"; e2e invalid settings                                                                                                 |
+| R21     | store `apply()` resets the snapshot; engine `start` builds a new generator and accumulator                                      | "clears the previous run's values and totals"; "replaces a paused run with fresh generator state and totals on start"; `settings-page.spec.ts` (R21, R22); e2e apply                                                          |
+| R22     | store `#startRun`; engine `start`                                                                                               | "runs the new run even when the previous run was paused"; e2e apply                                                                                                                                                           |
+| R23     | `provideMarketProducer()` (app initializer); `DEFAULT_SETTINGS`                                                                 | "starts the producer on a deep link to the settings page"; "starts run 1 with the default settings in a single worker"                                                                                                        |
+| R24     | root store, independent of routed components                                                                                    | `app.spec.ts` "keeps one producer and its paused run across navigation"; e2e pause                                                                                                                                            |
+| R25     | one worker per store; `PRODUCER_WORKER_FACTORY` token                                                                           | `app.spec.ts` (counting fake factory)                                                                                                                                                                                         |
+| R26     | store `#handle` drops events of other runs; engine ignores stale `start`/`pause`/`resume`                                       | `market-producer.spec.ts` "previous runs"; "rejects late results from the replaced run"; "ignores pause and resume for a previous run"; "ignores a start that is not newer than the latest one"                               |
+| R27     | No storage APIs (deliberately)                                                                                                  | n/a                                                                                                                                                                                                                           |
+| R28     | `generator.rs` `Update` (7 × `i32`); `domain/market-update.ts` layout                                                           | "packs fields in the order the Rust generator writes them"; `every_update_satisfies_the_market_invariants`                                                                                                                    |
+| R29     | `Generator.bids`                                                                                                                | `prices_evolve_in_bounded_steps_across_batches`; "keeps state between calls: two batches continue one sequence"                                                                                                               |
+| R30     | `Generator::generate`                                                                                                           | `generates_exactly_the_requested_batch_size`, `caps_oversized_batches_at_the_maximum`; "returns exactly %i updates per batch"                                                                                                 |
+| R31     | `max_step` bounded random walk                                                                                                  | `prices_actually_move`; "evolves each bid from its previous value in steps of at most 0.1 % (min 1 cent)"                                                                                                                     |
+| R32     | `next_update` (clamp, spread ≥ 1, price ∈ {bid, ask})                                                                           | `every_update_satisfies_the_market_invariants`, `clamps_the_bid_at_the_floor`/`_ceiling`; "keeps every update valid over many seeded batches"                                                                                 |
+| R33     | `rng.rs` (SplitMix64) and the model in Rust; JS only passes a seed                                                              | `rng.rs` tests; `is_deterministic_per_seed`; "is deterministic per seed and differs across seeds"                                                                                                                             |
+| R34     | integer cents end to end; rounding only in `format.ts`                                                                          | `format.spec.ts`; "keeps VWAP exact …" (two precision tests)                                                                                                                                                                  |
+| R35     | `MarketAccumulator` keeps O(instruments) state; Rust reuses one buffer                                                          | by construction; `keeps_the_buffer_address_stable_across_batches`                                                                                                                                                             |
+| R36     | one cumulative snapshot per batch; rAF conflation (`#queue`)                                                                    | "starts a run and emits one cumulative snapshot per batch"; "renders only the latest of several snapshots received within one frame"                                                                                          |
+| R37     | metrics in the worker, conflated rendering, fixed layout (§ 12)                                                                 | manual DevTools check at the maximum rate (§ 12)                                                                                                                                                                              |
+| R38     | `ProducerFailure` codes (§ 13); `ui/producer-error-alert`; Retry                                                                | `market-producer.spec.ts` "errors"; `load-market-generator.spec.ts`; `wasm-generator.spec.ts` ABI checks; `producer-error-alert.spec.ts`; Retry in both page specs; e2e broken Wasm                                           |
+| R39     | store `#fail`, `#terminateWorker`, `DestroyRef`; scheduler `stop()`; Rust `init` replaces state                                 | "terminates the worker and cancels the pending frame when the app is destroyed"; "reports a failed run and terminates its worker"; "stops ticking when stopped, …"; `init_rejects_invalid_instrument_counts_and_clears_state` |
+| R40–R43 | the tests above (R5–R11, R16; R17–R22; R15, R26; R30, R32)                                                                      |                                                                                                                                                                                                                               |
+| R44     | injectable `Clock`, `PRODUCER_WORKER_FACTORY`, `PRODUCER_SEED`; fixed seeds                                                     | `vi.useFakeTimers()` and `data-access/testing` fake worker; no real-time waits in unit tests                                                                                                                                  |
+| R45     | this repository, `README.md`                                                                                                    |                                                                                                                                                                                                                               |
+| R46     | `.github/workflows/deploy.yml`                                                                                                  | its post-deploy smoke step                                                                                                                                                                                                    |
+| R47     | public repository, GitHub Pages                                                                                                 | live URL checked in a browser                                                                                                                                                                                                 |
