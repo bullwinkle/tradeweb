@@ -1,0 +1,106 @@
+name: Deploy
+
+# Every push to main goes live on GitHub Pages, without manual steps.
+#
+# Deploy gate (keeps push-to-live under ~5 min): unit tests, including the contract test that
+# executes the compiled .wasm, and the production build (AOT strict templates + bundle budgets).
+# Format, lint and the three-browser e2e suite run in CI (ci.yml) in parallel and do not block.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time; a newer push replaces any queued (not yet running) one.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  NX_NO_CLOUD: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      publish: ${{ steps.pages.outputs.enabled }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          rust-src-dir: libs/market/producer-wasm
+
+      - run: npx nx run-many -t test
+
+      # Pages serves the site under /<repo>/.
+      - run: npx nx build web --base-href "/${{ github.event.repository.name }}/"
+
+      # Pages has no SPA rewrites. A copy of index.html per top-level route serves deep links
+      # (/settings → settings.html) with status 200; 404.html boots the app for any other URL.
+      - name: Add SPA entry points
+        working-directory: dist/apps/web/browser
+        run: |
+          cp index.html 404.html
+          for route in dashboard settings; do cp index.html "$route.html"; done
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/apps/web/browser
+
+      - name: Check that GitHub Pages publishes from Actions
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type 2>/dev/null || true)
+          if [ "$source" = workflow ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Not published::GitHub Pages is not enabled with the 'GitHub Actions' source (Settings → Pages). The site was built but not deployed."
+          fi
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+      - name: Smoke-test the live site
+        env:
+          SITE: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          for attempt in $(seq 12); do
+            curl -fsS -o /dev/null "${SITE}settings" && break
+            sleep 5
+          done
+          curl -fsS -o /dev/null "${SITE}settings"
+          type=$(curl -fsSI "${SITE}wasm/market-producer.wasm" | tr -d '\r' |
+            awk -F': ' 'tolower($1) == "content-type" { print $2 }')
+          if [ "$type" != application/wasm ]; then
+            echo "::error::market-producer.wasm is served as '$type', expected application/wasm"
+            exit 1
+          fi
