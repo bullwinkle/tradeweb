@@ -9,7 +9,7 @@
       "{projectRoot}/src/**/*.rs",
       "{projectRoot}/Cargo.toml",
       "{projectRoot}/Cargo.lock",
-      "{workspaceRoot}/rust-toolchain.toml"
+      "{projectRoot}/rust-toolchain.toml"
     ]
   },
   "targets": {

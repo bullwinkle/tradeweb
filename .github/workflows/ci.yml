@@ -33,7 +33,8 @@ jobs:
 
       - run: npm ci
 
-      # Installs the channel, wasm32 target and components pinned in rust-toolchain.toml,
+      # Installs the channel, wasm32 target and components pinned in
+      # libs/market/producer-wasm/rust-toolchain.toml (the action reads it from rust-src-dir),
       # and caches ~/.cargo plus the crate's target/ dir.
       - uses: actions-rust-lang/setup-rust-toolchain@v2
         with:

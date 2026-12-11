@@ -131,7 +131,7 @@ renders at most once per animation frame.
 | Main-thread jank at 20k updates/s                                                                                                    | Aggregation in the worker; cumulative snapshots; rAF conflation; no per-update objects or messages.                                                            |
 | Late events from a previous run corrupt a new run                                                                                    | Monotonic `runId` on every command and event; guarded in both the store and the engine.                                                                        |
 | Extra producers on navigation                                                                                                        | One root-level store owns the only worker; tested with a counting fake factory.                                                                                |
-| Rust/Wasm toolchain drift between laptops and CI                                                                                     | `rust-toolchain.toml` pins channel, target and components. Nx caches the Wasm build by its inputs.                                                             |
+| Rust/Wasm toolchain drift between laptops and CI                                                                                     | The crate's `rust-toolchain.toml` pins channel, target and components. Nx caches the Wasm build by its inputs.                                                 |
 | Pages requires a public repository on GitHub Free                                                                                    | Owner decision before enabling; the deploy workflow is ready either way.                                                                                       |
 | Screen-reader noise from a fast-changing live region                                                                                 | Only the state word lives in `role="status"`; counters and the table are outside live regions.                                                                 |
 
@@ -345,7 +345,7 @@ No test waits on real time: clocks, schedulers, frames and the worker factory ar
 
 ## 15. CI/CD and hosting
 
-- **Toolchain:** `rust-toolchain.toml` (channel, `wasm32-unknown-unknown`, `rustfmt`, `clippy`).
+- **Toolchain:** `libs/market/producer-wasm/rust-toolchain.toml` (channel, `wasm32-unknown-unknown`, `rustfmt`, `clippy`).
   The Wasm build is an Nx target with declared inputs/outputs, so it is cached like everything else.
 - **CI** (`ci.yml`): Node + Rust toolchain + Cargo cache, then `nx affected -t lint typecheck test
 build e2e` (3 browsers).
