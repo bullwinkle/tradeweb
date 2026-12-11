@@ -17,8 +17,14 @@ description: 'Playwright e2e conventions: fixtures, locators, a11y, real-time mo
 - Every new page/route gets an axe check:
   `expect((await makeAxeBuilder().analyze()).violations).toEqual([])`.
 - Real-time data: mock the server with `page.routeWebSocket(url, ws => …)` and push deterministic
-  messages. Control time with `page.clock` (`install`, `runFor`, `pauseAt`).
-- HTTP: `page.route()` with fixtures from `src/support/`. No real backends.
+  messages. Control time with `page.clock` (`install`, `runFor`, `pauseAt`). `page.clock` does not
+  reach Web Worker timers, so journeys that run the real producer worker assert what a user sees
+  (values appear, move, freeze) and leave exact timing to unit tests with fake timers.
+- `toHaveText(/regex/)` matches the raw `textContent`, including template whitespace: don't anchor
+  with `^`/`$`.
+- Run axe in both colour schemes (`page.emulateMedia({ colorScheme })`), including error states.
+- HTTP: `page.route()` with fixtures from `src/support/`. No real backends. `page.route()` also
+  intercepts fetches made by Web Workers (e.g. the `.wasm` module) in all three browsers.
 - Canvas/charts: assert via accessible summaries, data attributes or exposed state. Use
   `toHaveScreenshot()` only for canvas, with masks and `animations: 'disabled'`.
 - Performance smoke (optional): measure long tasks/INP via `page.evaluate` with `PerformanceObserver`

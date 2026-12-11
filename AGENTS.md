@@ -10,6 +10,7 @@ Canonical instructions for every AI agent (Copilot, Claude, Codex, …). `CLAUDE
 | Unit tests (`*.spec.ts`)                     | `.github/instructions/unit-tests.instructions.md` |
 | E2E tests (`apps/*-e2e/**`)                  | `.github/instructions/e2e-tests.instructions.md`  |
 | Styles (`*.css`)                             | `.github/instructions/styles.instructions.md`     |
+| Rust (`*.rs`, the Wasm producer)             | `.github/instructions/rust.instructions.md`       |
 
 ## Context
 
@@ -17,6 +18,12 @@ Interview test task for **TradeWeb**: a UI-heavy Angular application with **real
 graphics** and **very large lists**. Optimise for correctness, smooth 60 fps under load, small bundles,
 testability and clear domain boundaries. The quality bar is senior/staff level: the code will be read by
 the people hiring us.
+
+**What is built:** a live market dashboard and a producer settings page. Simulated market updates come
+from a Rust → WebAssembly generator (`libs/market/producer-wasm`) running in a module Web Worker. The
+task is in `docs/requirements.md` (verbatim). Requirement ids (R1–R47), assumptions, decisions and the
+traceability table (R-id → code → tests) are in `docs/architecture.md`. Keep it in sync with the code,
+and put the R-ids a test proves in its title, e.g. `it('… (R26)')`.
 
 ## Working agreement
 
@@ -37,6 +44,9 @@ the people hiring us.
   Older Node makes `npm ci` fail by design.
 - npm's **`allowScripts`** policy (package.json) blocks unknown install scripts. If a new dependency needs
   one, run `npm install-scripts approve <pkg>` (or `deny`) and commit the change.
+- **Rust** via rustup. `libs/market/producer-wasm/rust-toolchain.toml` pins the channel, the
+  `wasm32-unknown-unknown` target, `rustfmt` and `clippy`; rustup installs them on first use. No
+  wasm-pack, wasm-bindgen or wasm-opt.
 - Run tasks **through Nx** (`npx nx …`). In agent shells prefer `NX_DAEMON=false`. Use `npx nx reset`
   if the cache or project graph looks stale.
 - Pre-commit hook (husky + lint-staged) runs ESLint `--fix` and Prettier on staged files.
@@ -55,10 +65,14 @@ the people hiring us.
 | Format / check formatting           | `npm run format` / `npm run format:check`                           |
 | **Definition of Done gate**         | **`npm run verify`**                                                |
 | Inspect a project's real targets    | `npx nx show project <project> --json`                              |
+| Rebuild the Wasm module             | `npx nx build market-producer-wasm`                                 |
+| Rust tests / `fmt` + `clippy`       | `npx nx test market-producer-wasm` / `npx nx lint …`                |
 
 Targets per project are inferred: `lint` (ESLint, typed, `--max-warnings=0`), `typecheck` (`ngc --noEmit`
 for Angular projects: sources, specs and templates; `tsc` otherwise), `test` (Vitest with coverage),
-`build`, `e2e` (Playwright).
+`build`, `e2e` (Playwright). The Rust crate declares its targets in `project.json` (`cargo build` for
+`wasm32-unknown-unknown`, `cargo test`, `cargo fmt --check` + `clippy -D warnings`), cached on its
+sources. `web:build`, `web:serve` and `market-producer:test` depend on the Wasm build.
 
 ## Definition of Done
 
@@ -104,6 +118,8 @@ tools/                    type:tooling   local Nx plugins and scripts
 | `type:util`          | util                                                  | ✅                            |
 | `type:design-system` | design-system                                         | ✅                            |
 | `type:e2e`           | domain, util (e.g. shared fixtures and builders)      |                               |
+| `type:wasm`          | nothing (loaded by URL at runtime, never imported)    | ✅ Rust                       |
+| `runtime:worker`     | (extra tag) no `@angular/*`, `rxjs` or `zone.js`      | ✅                            |
 | `scope:<domain>`     | same scope + `scope:shared`                           |                               |
 
 Rules:
@@ -115,6 +131,10 @@ Rules:
 - Feature libraries export their routes (`export const <FEATURE>_ROUTES: Routes`). The app lazy-loads
   them with `loadChildren`.
 - Selector prefixes: `app-` in `apps/web`, `tw-` in libraries.
+- Code bundled into a Web Worker carries `runtime:worker`. The
+  `new Worker(new URL('./x.worker', import.meta.url), { type: 'module' })` call must sit next to the
+  worker file, so the library exports a factory (`createProducerWorker`) that callers inject through
+  a DI token.
 
 ### Generators (always use them; never hand-craft project config)
 
@@ -185,6 +205,13 @@ best practices.
   never been launched. `playwright.config.mts` gives it an isolated temp home via
   `CFFIXED_USER_HOME`. Keep it, even if it works without on your machine.
 - If `node -v` is not 24.24.x, the shell did not pick up `.nvmrc`: run `nvm use`.
+- Playwright's `page.clock` does not reach Web Worker timers. Assert exact timing (pause generates
+  nothing, no catch-up after resume) in unit tests with `vi.useFakeTimers()`; e2e tests assert what
+  a user sees (values move, then freeze).
+- The `.wasm` asset is not content-hashed, so the worker fetches it with `cache: 'no-cache'`. Keep
+  that, or a deploy can pair new worker code with an old cached module.
+- Reserve the line of an inline form error (`min-block-size: 1lh`). An error that appears on blur
+  and pushes Apply down between mousedown and mouseup swallows the click (Firefox, WebKit).
 - Never run `npx husky --version`. Husky 9 treats any argument as a hooks directory: it creates
   `./--version/_/` and repoints `core.hooksPath`. Use `npm ls husky` instead.
 
