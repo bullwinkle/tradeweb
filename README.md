@@ -114,7 +114,11 @@ All market projects also carry `scope:market`.
 - **Responsive dashboard.** Wide, tall screens use a viewport-fitted workspace: table on the left,
   two stacked charts on the right, with scrolling inside the table. On smaller/shorter screens the
   charts sit side-by-side above the table and the document scrolls; narrow phones stack everything.
+  The compact table panel is capped at `clamp(18rem, 60dvh, 32rem)`, with its rows scrolling inside.
   Both charts, all five stats, legends and labels remain available at every size.
+- **Local symbol filter.** A labelled search input matches symbols case-insensitively, with a result
+  count and empty state. Filtering affects only the table, never the producer or charts; clearing
+  it restores every row with its latest cumulative metrics. The input stays above the scrolling rows.
 - **Chart.js, not a bespoke chart engine.** This MIT-licensed dependency supplies canvas rendering,
   axes, tooltips and responsive resizing; only the required controllers are registered, without
   an Angular wrapper. The selected instrument's last price and cumulative VWAP are sampled at most
@@ -129,15 +133,15 @@ All market projects also carry `scope:market`.
 
 ## Testing
 
-| Layer           | Tooling                               | Covers                                                                                                                           |
-| --------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Rust generator  | `cargo test`                          | exact batch sizes, invariants over many seeded batches, bounded steps, state continuity, determinism, reset                      |
-| Wasm contract   | Vitest + compiled `.wasm`             | the same properties through the real ABI, plus ABI and trap handling                                                             |
-| Domain          | Vitest                                | worked example, zero denominators, isolation, repeats in a batch, 2⁵³ precision, settings boundaries                             |
-| Worker engine   | Vitest, fake clock and generator      | scheduling without drift, overrun skipping, pause/resume, stale commands, invalid settings                                       |
-| Store and pages | Vitest, zoneless TestBed, fake worker | rAF conflation, runId guard, Apply reset, errors and Retry, cleanup, one producer across navigation                              |
-| Charts          | Vitest, fake timers, injected charts  | throttled trailing draws, bounded history, selection, run reset, timer and chart cleanup                                         |
-| End to end      | Playwright, 3 browsers, axe           | real worker + Wasm: streaming, pause/navigation, Apply, validation, Retry, charts, responsive layouts and scrolling; both themes |
+| Layer           | Tooling                               | Covers                                                                                                                                                    |
+| --------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rust generator  | `cargo test`                          | exact batch sizes, invariants over many seeded batches, bounded steps, state continuity, determinism, reset                                               |
+| Wasm contract   | Vitest + compiled `.wasm`             | the same properties through the real ABI, plus ABI and trap handling                                                                                      |
+| Domain          | Vitest                                | worked example, zero denominators, isolation, repeats in a batch, 2⁵³ precision, settings boundaries                                                      |
+| Worker engine   | Vitest, fake clock and generator      | scheduling without drift, overrun skipping, pause/resume, stale commands, invalid settings                                                                |
+| Store and pages | Vitest, zoneless TestBed, fake worker | rAF conflation, runId guard, Apply reset, errors and Retry, cleanup, one producer across navigation                                                       |
+| Charts          | Vitest, fake timers, injected charts  | throttled trailing draws, bounded history, selection, run reset, timer and chart cleanup                                                                  |
+| End to end      | Playwright, 3 browsers, axe           | real worker + Wasm: streaming, pause/navigation, Apply, validation, Retry, charts, table filtering, bounded responsive layouts and scrolling; both themes |
 
 Unit tests never wait in real time: the clock, scheduler, seed and worker factory are injected and
 timers are faked. Coverage gates: 85 % statements, 80 % branches, 85 % functions and lines per

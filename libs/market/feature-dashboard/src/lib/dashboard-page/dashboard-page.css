@@ -60,4 +60,8 @@ tw-market-table {
   tw-market-charts {
     --tw-market-chart-min-block-size: 0;
   }
+
+  tw-market-table {
+    --tw-table-panel-max-block-size: none;
+  }
 }

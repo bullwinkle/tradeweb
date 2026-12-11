@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, signal } from '@angular/core';
 import type { InstrumentMetrics } from '@tradeweb/market-domain';
 import { formatCents, formatCount, formatImbalance } from '../format';
 import { NotAvailable } from '../not-available/not-available';
@@ -16,8 +16,8 @@ interface MarketRow {
 let nextId = 0;
 
 /**
- * Live metrics, one row per instrument. At most 50 rows, so every row is rendered (no
- * virtualization); `track symbol` keeps each row's DOM across updates.
+ * Live metrics, filtered locally by symbol. At most 50 rows, so no virtualization;
+ * `track symbol` keeps each visible row's DOM across updates.
  */
 @Component({
   selector: 'tw-market-table',
@@ -30,7 +30,19 @@ export class MarketTable {
   readonly instruments = input.required<readonly InstrumentMetrics[]>();
 
   protected readonly captionId = `tw-market-table-caption-${nextId++}`;
-  protected readonly rows = computed(() => this.instruments().map(toRow));
+  protected readonly filterId = `${this.captionId}-filter`;
+  protected readonly filter = signal('');
+  protected readonly rows = computed(() => {
+    const query = this.filter().trim().toUpperCase();
+    return this.instruments()
+      .filter((instrument) => instrument.symbol.toUpperCase().includes(query))
+      .map(toRow);
+  });
+
+  protected updateFilter(value: string, viewport: HTMLElement): void {
+    this.filter.set(value);
+    viewport.scrollTop = 0;
+  }
 }
 
 function toRow(metrics: InstrumentMetrics): MarketRow {

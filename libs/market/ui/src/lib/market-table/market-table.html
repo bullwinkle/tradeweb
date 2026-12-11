@@ -1,4 +1,22 @@
-<div class="scroller" tabindex="0" role="region" [attr.aria-labelledby]="captionId">
+<div class="toolbar">
+  <div class="filter-field">
+    <label [for]="filterId">Filter instruments</label>
+    <input
+      #filterInput
+      [id]="filterId"
+      type="search"
+      placeholder="Symbol, e.g. ALFA"
+      autocomplete="off"
+      spellcheck="false"
+      [value]="filter()"
+      (input)="updateFilter(filterInput.value, scroller)"
+    />
+  </div>
+  <p class="filter-count" role="status" aria-label="Filter results">
+    {{ rows().length }} of {{ instruments().length }} instruments
+  </p>
+</div>
+<div #scroller class="scroller" tabindex="0" role="region" [attr.aria-labelledby]="captionId">
   <table>
     <caption [id]="captionId">
       {{
@@ -52,6 +70,10 @@
               <tw-not-available />
             }
           </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td class="empty" colspan="6">No matching instruments.</td>
         </tr>
       }
     </tbody>

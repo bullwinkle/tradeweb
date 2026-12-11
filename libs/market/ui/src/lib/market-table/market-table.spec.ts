@@ -22,7 +22,14 @@ async function render(instruments: readonly InstrumentMetrics[]) {
     [...host.querySelectorAll(`tbody tr:nth-child(${row}) > *`)].map((cell) =>
       cell.textContent.trim(),
     );
-  return { fixture, host, cells };
+  const filter = async (value: string) => {
+    const input = host.querySelector('input');
+    if (input === null) throw new Error('Missing instrument filter');
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await fixture.whenStable();
+  };
+  return { fixture, host, cells, filter };
 }
 
 describe('MarketTable', () => {
@@ -75,5 +82,65 @@ describe('MarketTable', () => {
 
     expect([...host.querySelectorAll('tbody tr')]).toEqual(rowsBefore);
     expect(rowsBefore[0]?.children[3]?.textContent).toBe('50');
+  });
+
+  it.each([
+    [' lF ', ['ALFA']],
+    ['ta', ['BETA']],
+    ['', ['ALFA', 'BETA']],
+    ['   ', ['ALFA', 'BETA']],
+  ])('filters by trimmed, case-insensitive symbol text: "%s"', async (query, expected) => {
+    const { host, filter } = await render([WORKED_EXAMPLE, emptyMetrics('BETA')]);
+
+    await filter('missing');
+    await filter(query);
+
+    expect([...host.querySelectorAll('tbody th')].map((row) => row.textContent)).toEqual(expected);
+    expect(host.querySelector('[role="status"]')?.textContent.trim()).toBe(
+      `${expected.length} of 2 instruments`,
+    );
+    expect(host.querySelector('input')?.labels?.[0]?.textContent).toBe('Filter instruments');
+  });
+
+  it('explains an empty filter result without removing the table headers', async () => {
+    const { host, filter } = await render([WORKED_EXAMPLE]);
+
+    await filter('missing');
+
+    expect(host.querySelector('tbody')?.textContent.trim()).toBe('No matching instruments.');
+    expect(host.querySelector('[role="status"]')?.textContent.trim()).toBe('0 of 1 instruments');
+    expect(host.querySelectorAll('th[scope="col"]')).toHaveLength(6);
+  });
+
+  it('keeps matching rows live and restores the latest hidden values when cleared', async () => {
+    const { fixture, host, cells, filter } = await render([WORKED_EXAMPLE, emptyMetrics('BETA')]);
+    await filter('alfa');
+    const visibleRow = host.querySelector('tbody tr');
+
+    fixture.componentRef.setInput('instruments', [
+      { ...WORKED_EXAMPLE, volume: 70 },
+      { ...emptyMetrics('BETA'), volume: 20 },
+    ]);
+    await fixture.whenStable();
+
+    expect(host.querySelector('tbody tr')).toBe(visibleRow);
+    expect(cells(1)[3]).toBe('70');
+    expect(host.querySelector('[role="status"]')?.textContent.trim()).toBe('1 of 2 instruments');
+
+    await filter('');
+    expect(cells(1)[3]).toBe('70');
+    expect(cells(2)[3]).toBe('20');
+  });
+
+  it('returns to the first result when the filter changes', async () => {
+    const { host, filter } = await render([WORKED_EXAMPLE, emptyMetrics('BETA')]);
+    const viewport = host.querySelector<HTMLElement>('[role="region"]');
+    if (viewport === null) throw new Error('Missing table viewport');
+    viewport.scrollTop = 500;
+
+    await filter('beta');
+
+    expect(viewport.scrollTop).toBe(0);
+    expect(host.querySelector('tbody th')?.textContent).toBe('BETA');
   });
 });

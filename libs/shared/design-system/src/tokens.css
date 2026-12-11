@@ -73,6 +73,8 @@
   /* Layout */
   --tw-content-max-width: 100rem;
   --tw-chart-panel-block-size: 20rem;
+  --tw-table-panel-max-block-size: clamp(18rem, 60dvh, 32rem);
+  --tw-table-filter-max-inline-size: 20rem;
 
   /* Effects */
   --tw-opacity-disabled: 0.6;

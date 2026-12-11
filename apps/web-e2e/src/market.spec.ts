@@ -76,15 +76,15 @@ test.describe('market producer', () => {
     const book = page.getByRole('region', { name: 'Order-book pressure' });
     const main = page.getByRole('main');
 
-    for (const [width, height, layout] of [
-      [1440, 900, 'sidebar'],
-      [1280, 720, 'sidebar'],
-      [1024, 768, 'row'],
-      [768, 1024, 'row'],
-      [390, 844, 'stack'],
-      [320, 568, 'stack'],
-      [844, 390, 'row'],
-      [1440, 600, 'row'],
+    for (const [width, height, layout, maxTableHeight] of [
+      [1440, 900, 'sidebar', 900],
+      [1280, 720, 'sidebar', 720],
+      [1024, 768, 'row', 461],
+      [768, 1024, 'row', 512],
+      [390, 844, 'stack', 507],
+      [320, 568, 'stack', 341],
+      [844, 390, 'row', 288],
+      [1440, 600, 'row', 360],
     ] as const) {
       await page.setViewportSize({ width, height });
       await expect
@@ -93,7 +93,7 @@ test.describe('market producer', () => {
             const [p, b, t] = await Promise.all([bounds(price), bounds(book), bounds(table)]);
             if (
               t.right <= p.left &&
-              Math.abs(t.top - p.top) < 1 &&
+              Math.abs(t.bottom - b.bottom) <= 1 &&
               Math.abs(p.left - b.left) < 1 &&
               p.bottom <= b.top
             )
@@ -152,8 +152,12 @@ test.describe('market producer', () => {
         layout !== 'sidebar',
       );
       expect(await table.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(
-        layout === 'sidebar',
+        true,
       );
+      expect(
+        await table.evaluate((element) => element.parentElement?.getBoundingClientRect().height),
+      ).toBeLessThanOrEqual(maxTableHeight);
+      await expect(page.getByRole('searchbox', { name: 'Filter instruments' })).toBeVisible();
     }
 
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -163,10 +167,48 @@ test.describe('market producer', () => {
 
     await page.setViewportSize({ width: 1024, height: 768 });
     await table.scrollIntoViewIfNeeded();
+    await table.press('Home');
+    await expect.poll(() => table.evaluate((element) => element.scrollTop)).toBe(0);
     const scrollBefore = await page.evaluate(() => scrollY);
+    expect(scrollBefore).toBeGreaterThan(0);
     await table.hover();
-    await page.mouse.wheel(0, 250);
-    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(scrollBefore);
+    await page.mouse.wheel(0, -250);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(scrollBefore);
+  });
+
+  test('filters only the table while the active run and charts keep streaming (R37)', async ({
+    page,
+    makeAxeBuilder,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/dashboard');
+    await expect.poll(() => volume(page, 'BETA')).toBeGreaterThan(0);
+    const betaBefore = await volume(page, 'BETA');
+    const filter = page.getByRole('searchbox', { name: 'Filter instruments' });
+    const results = page.getByRole('status', { name: 'Filter results' });
+
+    await filter.fill(' lF ');
+    await expect(page.getByRole('rowheader')).toHaveText(['ALFA']);
+    await expect(results).toHaveText('1 of 5 instruments');
+    const alfaBefore = await volume(page, 'ALFA');
+    await expect.poll(() => volume(page, 'ALFA')).toBeGreaterThan(alfaBefore);
+    await expect(page.getByRole('combobox', { name: 'Chart instrument' })).toHaveValue('ALFA');
+    await page.getByRole('combobox', { name: 'Chart instrument' }).selectOption('BETA');
+    await expect(page.getByRole('img', { name: /Price history for BETA/ })).toHaveAccessibleName(
+      /Last price \$[\d,.]+; run VWAP \$[\d,.]+/,
+    );
+
+    await filter.fill('unknown');
+    await expect(results).toHaveText('0 of 5 instruments');
+    await expect(page.getByRole('cell', { name: 'No matching instruments.' })).toBeVisible();
+    await expectAccessibleInBothSchemes(page, makeAxeBuilder);
+
+    await filter.fill('');
+    await expect(page.getByRole('rowheader')).toHaveCount(5);
+    await expect(results).toHaveText('5 of 5 instruments');
+    await expect.poll(() => volume(page, 'BETA')).toBeGreaterThan(betaBefore);
+    await expect(producerStatus(page)).toHaveText('Producer Running · run 1');
+    await expectAccessibleInBothSchemes(page, makeAxeBuilder);
   });
 
   test('shows live price and book charts with an accessible instrument selector (R12, R37)', async ({
