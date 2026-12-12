@@ -146,12 +146,12 @@ renders at most once per animation frame.
 | `market-ui`                | `libs/market/ui`                | `type:ui`, `scope:market`                            | Presentational metrics table, producer panel (status, stats, Pause/Resume), error alert with Retry, number formatting.                                                                                                          |
 | `market-feature-dashboard` | `libs/market/feature-dashboard` | `type:feature`, `scope:market`                       | Routed dashboard page (`DASHBOARD_ROUTES`): table, Pause/Resume, status.                                                                                                                                                        |
 | `market-feature-settings`  | `libs/market/feature-settings`  | `type:feature`, `scope:market`                       | Routed settings page (`SETTINGS_ROUTES`): Signal Forms draft, Apply, active run status and Retry.                                                                                                                               |
-| `shared-ui`                | `libs/shared/ui`                | `type:ui`, `scope:shared`                            | `ColorScheme` environment service (light, dark or system; saved in `localStorage`) and the `tw-color-scheme-switcher` radio group.                                                                                              |
+| `shared-ui`                | `libs/shared/ui`                | `type:ui`, `scope:shared`                            | Environment services (`ColorScheme`, `Language`), header switchers, translation catalogs and localized router titles.                                                                                                           |
 | `shared-design-system`     | `libs/shared/design-system`     | `type:design-system`, `scope:shared`                 | `--tw-*` CSS tokens (primitive → semantic), light/dark, forced colors.                                                                                                                                                          |
 
-`shared-ui` earned its place with the colour scheme: the app header and `market-ui`'s charts both
-need it. No `shared/util-*`: nothing else is reused across scopes yet. Formatting lives in `market-ui` as pure functions over cached `Intl.NumberFormat`
-instances, applied once per snapshot in the table's `computed` view model.
+The shell and charts share the language and colour scheme through `shared-ui`. `market-ui`
+reuses `Intl.NumberFormat` instances until the locale changes, formatting visible instruments
+once per snapshot in the table's `computed` view model.
 
 ```mermaid
 graph TD
@@ -168,7 +168,8 @@ graph TD
   da --> domain
   producer --> domain
   producer -. "implicit: build .wasm" .-> wasm["market-producer-wasm (Rust)"]
-  web --> sui["shared-ui (ColorScheme)"]
+  web --> sui["shared-ui (ColorScheme, Language)"]
+  settings --> sui
   ui --> sui
   web --> ds["shared-design-system (CSS tokens)"]
 ```
@@ -320,7 +321,7 @@ runs in the worker, so the main thread's rendering can't delay generation and vi
   shift as digits change).
 - No virtualization: at most 50 rows, far below the ~200-row threshold in `AGENTS.md`.
 - At viewport width ≥ 80rem and height ≥ 44rem, the shell fills `100dvh`. A min-size-zero grid
-  places the table on the left and stacked charts on the right. Only the table scrolls vertically.
+  places the table at inline start and stacked charts at inline end. Only the table scrolls vertically.
   Smaller or shorter viewports use natural document scrolling, with charts above the table. The
   entire table panel is capped at `clamp(18rem, 60dvh, 32rem)`; rows scroll inside it, retaining
   horizontal scrolling, keyboard access and vertical scroll chaining at the table's edges.
@@ -338,6 +339,18 @@ runs in the worker, so the main thread's rendering can't delay generation and vi
   buffers keep at most 120 samples; the book plot has at most 50 bars. No per-trade history, parsing
   or animations. A run/selection change clears sampled history immediately. Navigation destroys
   charts and cancels pending draws; returning starts a fresh local chart, not a new producer.
+- `provideLanguage()` registers small, statically typed catalogs with `@ngx-translate/core` before
+  rendering. `Language` selects the first supported `navigator.languages` entry (en-US fallback),
+  follows `languagechange` and lets the user override it via `localStorage['tw-language']`.
+  Choosing System removes the override. `<html lang dir>` sets the language and writing direction;
+  logical CSS mirrors the layout for he-IL. `<bdi>` isolates symbols and signed values. The router
+  `TitleStrategy` translates heading keys on navigation and language changes. Worker errors are
+  translated by code, with original diagnostics available separately. Chart.js repaints labels,
+  tooltips and axes in the new locale without clearing the samples or changing the USD denomination.
+- Angular Router `withViewTransitions` skips the first navigation and falls back to ordinary
+  navigation without browser support. Only `main` receives a transition name, and only when
+  motion is allowed. Subsequent route activations move focus to `main`. `app-shell.spec` covers
+  motion, mirrored layout, language persistence, live validation and state retention.
 - Theme: a header radio group (`tw-color-scheme-switcher`) offers Light, Dark and
   "System (currently …)". `ColorScheme` (root service in `shared-ui`) owns `preference`, `system`
   and the computed `rendered` scheme. System is the default and saves nothing; Light and Dark are

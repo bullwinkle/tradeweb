@@ -1,7 +1,7 @@
 :host {
   /* Component tokens */
   --tw-market-table-min-inline-size: 44rem;
-  --tw-market-table-symbol-inline-size: 7rem;
+  --tw-market-table-symbol-inline-size: 8rem;
 
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
@@ -125,7 +125,7 @@ caption {
 
 th,
 td {
-  padding: var(--tw-space-2) var(--tw-space-4);
+  padding: var(--tw-space-2) var(--tw-space-3);
   border-block-start: var(--tw-border-width) solid var(--tw-border);
   white-space: nowrap;
   text-align: end;

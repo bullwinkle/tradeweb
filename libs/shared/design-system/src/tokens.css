@@ -79,6 +79,8 @@
 
   /* Effects */
   --tw-opacity-disabled: 0.6;
+  --tw-page-duration: 180ms;
+  --tw-page-easing: ease-out;
 
   /* Stacking (z-index) */
   --tw-layer-sticky: 1;

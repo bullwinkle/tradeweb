@@ -1,9 +1,9 @@
 <div class="page-heading">
   <div>
-    <p class="eyebrow">MARKET OVERVIEW</p>
-    <h1>Market dashboard</h1>
+    <p class="eyebrow">{{ 'dashboard.overview' | translate }}</p>
+    <h1>{{ 'dashboard.heading' | translate }}</h1>
   </div>
-  <p class="page-note">Live signals. Every trade accounted for.</p>
+  <p class="page-note">{{ 'dashboard.note' | translate }}</p>
 </div>
 <tw-producer-panel
   [status]="producer.status()"
@@ -18,6 +18,6 @@
 />
 <tw-market-charts [snapshot]="producer.snapshot()" [runId]="producer.runId()" />
 <tw-market-table
-  caption="Instrument metrics since the run started"
+  [caption]="'dashboard.caption' | translate"
   [instruments]="producer.snapshot().instruments"
 />

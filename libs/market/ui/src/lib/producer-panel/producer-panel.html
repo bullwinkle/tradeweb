@@ -1,11 +1,11 @@
 <div class="summary">
   <p class="status" role="status">
     <span class="indicator" [attr.data-status]="status()"></span>
-    Producer {{ statusLabel() }} · run {{ runId() }}
+    {{ `producer.${status()}` | translate: { run: runId() } }}
   </p>
   @if (status() !== 'error') {
     <button type="button" [disabled]="status() === 'initializing'" (click)="togglePause()">
-      {{ status() === 'paused' ? 'Resume' : 'Pause' }}
+      {{ (status() === 'paused' ? 'producer.resume' : 'producer.pause') | translate }}
     </button>
   }
 </div>
@@ -14,23 +14,23 @@
 }
 <dl class="stats">
   <div>
-    <dt>Instruments</dt>
+    <dt>{{ 'producer.instruments' | translate }}</dt>
     <dd>{{ settings().instrumentCount }}</dd>
   </div>
   <div>
-    <dt>Batch</dt>
-    <dd>{{ settings().updatesPerBatch }} updates every {{ settings().batchIntervalMs }} ms</dd>
+    <dt>{{ 'producer.batch' | translate }}</dt>
+    <dd>{{ schedule() }}</dd>
   </div>
   <div>
-    <dt>Nominal rate</dt>
-    <dd>{{ nominalRate() }} updates/s</dd>
+    <dt>{{ 'producer.nominal' | translate }}</dt>
+    <dd>{{ 'producer.rate' | translate: { value: nominalRate() } }}</dd>
   </div>
   <div>
-    <dt>Measured rate</dt>
-    <dd>{{ measuredRate() }} updates/s</dd>
+    <dt>{{ 'producer.measured' | translate }}</dt>
+    <dd>{{ 'producer.rate' | translate: { value: measuredRate() } }}</dd>
   </div>
   <div>
-    <dt>Total updates</dt>
+    <dt>{{ 'producer.total' | translate }}</dt>
     <dd>{{ total() }}</dd>
   </div>
 </dl>

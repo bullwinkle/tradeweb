@@ -1,4 +1,4 @@
-export { formatCount } from './lib/format';
+export { injectMarketFormats } from './lib/format';
 export { MarketTable } from './lib/market-table/market-table';
 export { NotAvailable } from './lib/not-available/not-available';
 export { ProducerErrorAlert } from './lib/producer-error-alert/producer-error-alert';

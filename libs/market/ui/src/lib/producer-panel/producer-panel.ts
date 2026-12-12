@@ -1,19 +1,13 @@
 import { Component, computed, input, output } from '@angular/core';
+import { translate, TranslatePipe } from '@ngx-translate/core';
 import {
   nominalUpdatesPerSecond,
   type ProducerError,
   type ProducerSettings,
   type ProducerStatus,
 } from '@tradeweb/market-domain';
-import { formatCount } from '../format';
+import { injectMarketFormats } from '../format';
 import { ProducerErrorAlert } from '../producer-error-alert/producer-error-alert';
-
-const STATUS_LABELS: Readonly<Record<ProducerStatus, string>> = {
-  initializing: 'Initializing',
-  running: 'Running',
-  paused: 'Paused',
-  error: 'Error',
-};
 
 /**
  * Producer status, run statistics and the Pause/Resume control. Only the status line is a live
@@ -21,7 +15,7 @@ const STATUS_LABELS: Readonly<Record<ProducerStatus, string>> = {
  */
 @Component({
   selector: 'tw-producer-panel',
-  imports: [ProducerErrorAlert],
+  imports: [ProducerErrorAlert, TranslatePipe],
   templateUrl: './producer-panel.html',
   styleUrl: './producer-panel.css',
 })
@@ -37,12 +31,18 @@ export class ProducerPanel {
   readonly resumeRequested = output();
   readonly retryRequested = output();
 
-  protected readonly statusLabel = computed(() => STATUS_LABELS[this.status()]);
+  readonly #formats = injectMarketFormats();
+  protected readonly schedule = translate('producer.schedule', () => ({
+    updates: this.settings().updatesPerBatch,
+    interval: this.settings().batchIntervalMs,
+  }));
   protected readonly nominalRate = computed(() =>
-    formatCount(nominalUpdatesPerSecond(this.settings())),
+    this.#formats().formatCount(nominalUpdatesPerSecond(this.settings())),
   );
-  protected readonly measuredRate = computed(() => formatCount(this.updatesPerSecond()));
-  protected readonly total = computed(() => formatCount(this.totalUpdates()));
+  protected readonly measuredRate = computed(() =>
+    this.#formats().formatCount(this.updatesPerSecond()),
+  );
+  protected readonly total = computed(() => this.#formats().formatCount(this.totalUpdates()));
 
   protected togglePause(): void {
     if (this.status() === 'paused') {

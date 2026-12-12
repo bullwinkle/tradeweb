@@ -27,6 +27,44 @@
 }
 
 @layer base {
+  @supports (view-transition-name: page) {
+    /* Leave the persistent header live. With reduced motion there are no named snapshots. */
+    :root {
+      view-transition-name: none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      main {
+        view-transition-name: page;
+      }
+
+      ::view-transition-group(page) {
+        animation: none;
+      }
+
+      ::view-transition-old(page) {
+        animation: tw-page-out var(--tw-page-duration) var(--tw-page-easing) both;
+      }
+
+      ::view-transition-new(page) {
+        animation: tw-page-in var(--tw-page-duration) var(--tw-page-easing) both;
+      }
+
+      @keyframes tw-page-out {
+        to {
+          opacity: 0;
+        }
+      }
+
+      @keyframes tw-page-in {
+        from {
+          opacity: 0;
+          transform: translateY(var(--tw-space-2));
+        }
+      }
+    }
+  }
+
   body {
     min-block-size: 100dvh;
     background: var(--tw-surface-0);

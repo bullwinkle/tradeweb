@@ -1,22 +1,25 @@
-const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
-const count = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-const signedRatio = new Intl.NumberFormat('en-US', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-  signDisplay: 'exceptZero',
-});
+import { computed, inject } from '@angular/core';
+import { Language } from '@tradeweb/shared-ui';
 
-/** US dollars from (possibly fractional) cents. This is the only place prices are rounded. */
-export function formatCents(cents: number): string {
-  return usd.format(cents / 100);
+export function marketFormats(locale: string) {
+  const usd = new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' });
+  const count = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+  const signedRatio = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+    signDisplay: 'exceptZero',
+  });
+
+  return {
+    // US dollars from (possibly fractional) cents. Only round for display.
+    formatCents: (cents: number) => usd.format(cents / 100),
+    formatCount: (value: number) => count.format(value),
+    formatImbalance: (value: number) => signedRatio.format(value),
+  };
 }
 
-/** A whole quantity with grouping, e.g. `12,345`. */
-export function formatCount(value: number): string {
-  return count.format(value);
-}
-
-/** A ratio in [−1, 1] with an explicit sign, e.g. `+0.20`, `-0.35`, `0.00`. */
-export function formatImbalance(ratio: number): string {
-  return signedRatio.format(ratio);
+/** Reuse the same formatters across all snapshots until the locale changes. */
+export function injectMarketFormats() {
+  const language = inject(Language);
+  return computed(() => marketFormats(language.locale()));
 }

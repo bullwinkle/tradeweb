@@ -1,9 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import type { ProducerError } from '@tradeweb/market-domain';
+import { provideLanguage } from '@tradeweb/shared-ui';
 import { ProducerErrorAlert } from './producer-error-alert';
 
 describe('ProducerErrorAlert', () => {
   it('announces the failure and requests a retry (R38)', () => {
+    TestBed.configureTestingModule({ providers: [provideLanguage()] });
     const fixture = TestBed.createComponent(ProducerErrorAlert);
     const error: ProducerError = {
       code: 'wasm-fetch',

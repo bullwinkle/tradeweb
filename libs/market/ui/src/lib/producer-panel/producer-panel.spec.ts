@@ -1,8 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { DEFAULT_SETTINGS, type ProducerError, type ProducerStatus } from '@tradeweb/market-domain';
+import { provideLanguage } from '@tradeweb/shared-ui';
 import { ProducerPanel } from './producer-panel';
 
 async function render(status: ProducerStatus, error: ProducerError | null = null) {
+  TestBed.configureTestingModule({ providers: [provideLanguage()] });
   const fixture = TestBed.createComponent(ProducerPanel);
   const ref = fixture.componentRef;
   ref.setInput('status', status);

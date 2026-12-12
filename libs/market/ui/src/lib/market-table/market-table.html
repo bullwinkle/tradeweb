@@ -1,12 +1,12 @@
 <div class="toolbar">
   <div class="filter-field">
-    <label [for]="filterId">Filter instruments</label>
+    <label [for]="filterId">{{ 'table.filter' | translate }}</label>
     <div class="filter-input">
       <input
         #filterInput
         [id]="filterId"
         type="search"
-        placeholder="Symbol, e.g. ALFA"
+        [placeholder]="'table.placeholder' | translate"
         autocomplete="off"
         spellcheck="false"
         [value]="filter()"
@@ -16,7 +16,7 @@
         <button
           type="button"
           class="clear"
-          aria-label="Clear filter"
+          [attr.aria-label]="'table.clear' | translate"
           [attr.aria-controls]="filterId"
           (click)="clearFilter(filterInput, scroller)"
         >
@@ -27,8 +27,8 @@
       }
     </div>
   </div>
-  <p class="filter-count" role="status" aria-label="Filter results">
-    {{ rows().length }} of {{ instruments().length }} instruments
+  <p class="filter-count" role="status" [attr.aria-label]="'table.results' | translate">
+    {{ 'table.count' | translate: { shown: rows().length, total: instruments().length } }}
   </p>
 </div>
 <div #scroller class="scroller" tabindex="0" role="region" [attr.aria-labelledby]="captionId">
@@ -44,43 +44,47 @@
     </colgroup>
     <thead>
       <tr>
-        <th scope="col">Instrument</th>
-        <th scope="col">Last price</th>
-        <th scope="col">Spread</th>
-        <th scope="col">Volume</th>
-        <th scope="col">VWAP</th>
-        <th scope="col">Imbalance</th>
+        <th scope="col">{{ 'table.instrument' | translate }}</th>
+        <th scope="col">{{ 'table.price' | translate }}</th>
+        <th scope="col">{{ 'table.spread' | translate }}</th>
+        <th scope="col">{{ 'table.volume' | translate }}</th>
+        <th scope="col"><bdi dir="ltr">VWAP</bdi></th>
+        <th scope="col">{{ 'table.imbalance' | translate }}</th>
       </tr>
     </thead>
     <tbody>
       @for (row of rows(); track row.symbol) {
         <tr>
-          <th scope="row">{{ row.symbol }}</th>
+          <th scope="row">
+            <bdi dir="ltr">{{ row.symbol }}</bdi>
+          </th>
           <td>
             @if (row.lastPrice; as value) {
-              {{ value }}
+              <bdi dir="ltr">{{ value }}</bdi>
             } @else {
               <tw-not-available />
             }
           </td>
           <td>
             @if (row.spread; as value) {
-              {{ value }}
+              <bdi dir="ltr">{{ value }}</bdi>
             } @else {
               <tw-not-available />
             }
           </td>
-          <td>{{ row.volume }}</td>
+          <td>
+            <bdi dir="ltr">{{ row.volume }}</bdi>
+          </td>
           <td>
             @if (row.vwap; as value) {
-              {{ value }}
+              <bdi dir="ltr">{{ value }}</bdi>
             } @else {
               <tw-not-available />
             }
           </td>
           <td>
             @if (row.imbalance; as value) {
-              {{ value }}
+              <bdi dir="ltr">{{ value }}</bdi>
             } @else {
               <tw-not-available />
             }
@@ -88,7 +92,7 @@
         </tr>
       } @empty {
         <tr>
-          <td class="empty" colspan="6">No matching instruments.</td>
+          <td class="empty" colspan="6">{{ 'table.empty' | translate }}</td>
         </tr>
       }
     </tbody>

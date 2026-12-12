@@ -1,7 +1,7 @@
 import { signal, type WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { emptySnapshot, type MarketSnapshot } from '@tradeweb/market-domain';
-import { ColorScheme, type ColorSchemeName } from '@tradeweb/shared-ui';
+import { ColorScheme, type ColorSchemeName, Language, provideLanguage } from '@tradeweb/shared-ui';
 import { MARKET_CHART_FACTORY, type MarketChart, MarketCharts } from './market-charts';
 
 function snapshot(totalUpdates: number): MarketSnapshot {
@@ -29,6 +29,7 @@ describe('MarketCharts', () => {
   function render() {
     TestBed.configureTestingModule({
       providers: [
+        provideLanguage(),
         {
           provide: ColorScheme,
           useValue: { rendered: rendered.asReadonly() } satisfies Pick<ColorScheme, 'rendered'>,
@@ -63,6 +64,7 @@ describe('MarketCharts', () => {
 
   afterEach(() => {
     TestBed.resetTestingModule();
+    localStorage.removeItem('tw-language');
     vi.useRealTimers();
   });
 
@@ -169,6 +171,20 @@ describe('MarketCharts', () => {
 
     vi.advanceTimersByTime(200);
     expect(charts[2]!.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('relabels the plots and formats prices without resetting sampled history', () => {
+    const { update, host } = render();
+    update(snapshot(1));
+    vi.advanceTimersByTime(200);
+    update(snapshot(2));
+    TestBed.inject(Language).select('ru-RU');
+    TestBed.tick();
+    expect(host.querySelector('canvas')?.getAttribute('aria-label')).toContain('История цен ALFA');
+    expect(host.querySelector('canvas')?.getAttribute('aria-label')).toContain('100,02');
+    expect(charts[2]!.data.datasets[0]!.label).toBe('Цена сделки');
+    expect(charts[2]!.data.datasets[0]!.data).toHaveLength(2);
+    expect(charts[3]!.data.datasets[0]!.label).toBe('Дисбаланс заявок');
   });
 
   it('destroys both charts and cancels a queued draw on navigation (R39)', () => {

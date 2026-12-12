@@ -11,8 +11,9 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { translate, TranslatePipe } from '@ngx-translate/core';
 import type { MarketSnapshot } from '@tradeweb/market-domain';
-import { ColorScheme } from '@tradeweb/shared-ui';
+import { ColorScheme, Language } from '@tradeweb/shared-ui';
 import {
   BarController,
   BarElement,
@@ -28,7 +29,7 @@ import {
   PointElement,
   Tooltip,
 } from 'chart.js';
-import { formatCents } from '../format';
+import { injectMarketFormats } from '../format';
 
 type PlotKind = 'line' | 'bar';
 type PlotConfig = ChartConfiguration<PlotKind, Point[]>;
@@ -69,7 +70,7 @@ interface PendingDraw {
 
 @Component({
   selector: 'tw-market-charts',
-  imports: [],
+  imports: [TranslatePipe],
   templateUrl: './market-charts.html',
   styleUrl: './market-charts.css',
 })
@@ -78,6 +79,9 @@ export class MarketCharts {
   readonly runId = input.required<number>();
   readonly #createChart = inject(MARKET_CHART_FACTORY);
   readonly #colorScheme = inject(ColorScheme);
+  readonly #language = inject(Language);
+  readonly #formats = injectMarketFormats();
+  readonly #bookLabel = computed(() => this.#language.text('charts.imbalance'));
   private readonly priceCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('priceCanvas');
   private readonly bookCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('bookCanvas');
 
@@ -89,18 +93,13 @@ export class MarketCharts {
   protected readonly selected = computed(() =>
     this.snapshot().instruments.find((row) => row.symbol === this.symbol()),
   );
-  protected readonly price = computed(() => {
-    const cents = this.selected()?.lastPriceCents ?? null;
-    return cents === null ? 'Not available' : formatCents(cents);
-  });
-  protected readonly vwap = computed(() => {
-    const cents = this.selected()?.vwapCents ?? null;
-    return cents === null ? 'Not available' : formatCents(cents);
-  });
-  protected readonly priceDescription = computed(
-    () =>
-      `Price history for ${this.symbol()}. Last price ${this.price()}; run VWAP ${this.vwap()}. Up to 120 sampled snapshots, not every trade.`,
-  );
+  protected readonly price = computed(() => this.#amount(this.selected()?.lastPriceCents));
+  protected readonly vwap = computed(() => this.#amount(this.selected()?.vwapCents));
+  protected readonly priceDescription = translate('charts.history', () => ({
+    symbol: this.symbol(),
+    price: this.price(),
+    vwap: this.vwap(),
+  }));
 
   #priceChart: MarketChart | null = null;
   #bookChart: MarketChart | null = null;
@@ -121,7 +120,7 @@ export class MarketCharts {
       const symbol = this.symbol();
       const runId = this.runId();
       if (this.#priceChart === null) {
-        this.#initialize();
+        untracked(() => this.#initialize());
       }
       if (runId !== this.#activeRun || symbol !== this.#activeSymbol) {
         this.#cancel();
@@ -136,7 +135,7 @@ export class MarketCharts {
       if (this.#timer !== null) return;
       const delay = REFRESH_MS - (performance.now() - this.#drawnAt);
       if (delay <= 0) {
-        this.#draw();
+        untracked(() => this.#draw());
       } else {
         // A trailing draw keeps the final snapshot even if generation is paused in this window.
         this.#timer = setTimeout(() => {
@@ -145,13 +144,15 @@ export class MarketCharts {
         }, delay);
       }
     });
-    // Canvas pixels don't follow `light-dark()` like CSS does: paint again in a new scheme, whether
-    // the OS or the theme switcher changed it.
+    // Canvas pixels don't follow document theme or language changes.
     let painted = this.#colorScheme.rendered();
+    let locale = this.#language.locale();
     afterRenderEffect(() => {
       const scheme = this.#colorScheme.rendered();
-      if (scheme === painted) return;
+      const current = this.#language.locale();
+      if (scheme === painted && current === locale) return;
       painted = scheme;
+      locale = current;
       untracked(() => this.#repaint());
     });
     inject(DestroyRef).onDestroy(() => {
@@ -161,7 +162,13 @@ export class MarketCharts {
     });
   }
 
-  /** Rebuilds both charts with the new scheme's colours; the sampled history is kept. */
+  #amount(cents: number | null | undefined): string {
+    return cents === null || cents === undefined
+      ? this.#language.text('charts.unavailable')
+      : this.#formats().formatCents(cents);
+  }
+
+  /** Rebuild both charts while retaining the sampled history. */
   #repaint(): void {
     if (this.#priceChart === null || this.#bookChart === null) return;
     this.#priceChart.destroy();
@@ -190,7 +197,11 @@ export class MarketCharts {
     const fill = color('--tw-chart-fill');
     const reference = color('--tw-chart-reference');
     canvas.style.removeProperty('color');
+    const locale = this.#language.locale();
+    const textDirection = this.#language.direction();
+    const tooltip = { rtl: textDirection === 'rtl', textDirection };
     const common: PlotConfig['options'] = {
+      locale,
       responsive: true,
       maintainAspectRatio: false,
       animation: false,
@@ -199,14 +210,14 @@ export class MarketCharts {
       color: muted,
       font: { family: style.fontFamily },
       interaction: { intersect: false, mode: 'nearest' },
-      plugins: { legend: { display: false } },
+      plugins: { legend: { display: false }, tooltip },
     };
     this.#priceChart = this.#createChart(this.priceCanvas().nativeElement, {
       type: 'line',
       data: {
         datasets: [
           {
-            label: 'Last price',
+            label: this.#language.text('table.price'),
             data: this.#prices,
             borderColor: this.#positive,
             backgroundColor: fill,
@@ -215,7 +226,7 @@ export class MarketCharts {
             borderWidth: 2,
           },
           {
-            label: 'Run VWAP',
+            label: this.#language.text('charts.vwap'),
             data: this.#vwaps,
             borderColor: reference,
             pointRadius: 0,
@@ -237,15 +248,15 @@ export class MarketCharts {
             ticks: {
               color: muted,
               maxTicksLimit: 4,
-              callback: (value) => formatCents(Number(value)),
+              callback: (value) => this.#amount(Number(value)),
             },
           },
         },
         plugins: {
           tooltip: {
+            ...tooltip,
             callbacks: {
-              label: (context) =>
-                `${context.dataset.label}: ${context.parsed.y === null ? 'Not available' : formatCents(context.parsed.y)}`,
+              label: (context) => `${context.dataset.label}: ${this.#amount(context.parsed.y)}`,
             },
           },
         },
@@ -253,7 +264,7 @@ export class MarketCharts {
     });
     this.#bookChart = this.#createChart(this.bookCanvas().nativeElement, {
       type: 'bar',
-      data: { labels: [], datasets: [{ label: 'Book imbalance', data: [], borderRadius: 3 }] },
+      data: { labels: [], datasets: [] },
       options: {
         ...common,
         scales: {
@@ -292,7 +303,7 @@ export class MarketCharts {
     this.#bookChart.data.labels = snapshot.instruments.map((instrument) => instrument.symbol);
     this.#bookChart.data.datasets = [
       {
-        label: 'Book imbalance',
+        label: this.#bookLabel(),
         data: book,
         backgroundColor: book.map((point) => (point.y >= 0 ? this.#positive : this.#negative)),
         borderRadius: 3,

@@ -1,4 +1,6 @@
-import { formatCents, formatCount, formatImbalance } from './format';
+import { marketFormats } from './format';
+
+const { formatCents, formatCount, formatImbalance } = marketFormats('en-US');
 
 describe('formatCents (R12, R34)', () => {
   it.each([
