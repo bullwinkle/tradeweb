@@ -1,12 +1,6 @@
-<h1>Producer settings</h1>
-<p class="intro">
-  Changes take effect only when you apply them. Applying starts a new run: values and totals reset,
-  and a paused producer resumes.
-</p>
-<p class="active">
-  Active run {{ runId() }} ({{ status() }}): {{ active().instrumentCount }} instruments,
-  {{ active().updatesPerBatch }} updates every {{ active().batchIntervalMs }} ms.
-</p>
+<h1>{{ 'settings.heading' | translate }}</h1>
+<p class="intro">{{ 'settings.intro' | translate }}</p>
+<p class="active">{{ 'settings.active' | translate: run() }}</p>
 @if (error(); as error) {
   <tw-producer-error-alert [error]="error" (retryRequested)="retry()" />
 }
@@ -16,10 +10,11 @@
     @let state = field.tree();
     @let showError = state.touched() && state.invalid();
     <div class="field">
-      <label [for]="field.id">{{ field.label }}</label>
-      <span class="hint" [id]="field.hintId">{{ field.hint }}</span>
+      <label [for]="field.id">{{ `settings.${field.name}` | translate }}</label>
+      <span class="hint" [id]="field.hintId">{{ field.hint() }}</span>
       <input
         type="number"
+        dir="ltr"
         inputmode="numeric"
         [id]="field.id"
         [formField]="field.tree"
@@ -29,26 +24,37 @@
       <!-- Always rendered: the error's line is reserved (see the CSS). -->
       <p class="error" [id]="field.errorId">
         @if (showError) {
-          Error: {{ state.errors()[0]?.message ?? parseErrorMessage }}
+          {{
+            'settings.error'
+              | translate: { message: state.errors()[0]?.message ?? ('settings.parse' | translate) }
+          }}
         }
       </p>
     </div>
   }
 
   <p class="rate">
-    Nominal rate:
+    {{ 'producer.nominal' | translate }}:
     @if (draftRate(); as rate) {
-      {{ rate }} updates/s across all instruments
+      {{ 'settings.rate' | translate: { value: rate } }}
     } @else {
       <tw-not-available />
     }
   </p>
 
   <div class="actions">
-    <button type="submit">Apply</button>
-    <button type="button" class="secondary" (click)="discardChanges()">Discard changes</button>
-    <button type="button" class="secondary" (click)="restoreDefaults()">Restore defaults</button>
+    <button type="submit">{{ 'settings.apply' | translate }}</button>
+    <button type="button" class="secondary" (click)="discardChanges()">
+      {{ 'settings.discard' | translate }}
+    </button>
+    <button type="button" class="secondary" (click)="restoreDefaults()">
+      {{ 'settings.restore' | translate }}
+    </button>
   </div>
 </form>
 
-<p class="applied" role="status">{{ appliedMessage() }}</p>
+<p class="applied" role="status">
+  @if (applied()) {
+    {{ 'settings.applied' | translate: run() }}
+  }
+</p>

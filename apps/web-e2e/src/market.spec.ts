@@ -348,10 +348,18 @@ test.describe('market producer', () => {
     await expect(page.getByText(/Active run 1 \(error\)/)).toBeVisible();
     await expectAccessibleInBothSchemes(page, makeAxeBuilder);
 
-    await page.unroute(WASM);
-    await page.getByRole('button', { name: 'Retry' }).click();
+    await page.getByRole('combobox', { name: 'Language' }).selectOption('he-IL');
+    const alert = page.getByRole('alert');
+    await expect(alert.getByText('מודול נתוני השוק שהורד אינו תקין.')).toBeVisible();
+    await alert.getByText('פרטים טכניים').click();
+    await expect(alert.getByText(/is not a valid market data module/)).toBeVisible();
 
-    await expect(page.getByRole('alert')).toBeHidden();
+    await page.unroute(WASM);
+    await page.getByRole('button', { name: 'ניסיון חוזר' }).click();
+
+    await expect(alert).toBeHidden();
+    await expect(page.getByText(/הרצה נוכחית 2 \(פעיל\)/)).toBeVisible();
+    await page.getByRole('combobox', { name: 'שפה' }).selectOption('en-US');
     await expect(page.getByText(/Active run 2 \(running\)/)).toBeVisible();
   });
 });

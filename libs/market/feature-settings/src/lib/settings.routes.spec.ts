@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { provideLanguage } from '@tradeweb/shared-ui';
 import {
   FakeProducerWorkers,
   provideFakeProducerWorkers,
@@ -12,6 +13,7 @@ describe('SETTINGS_ROUTES', () => {
   it('shows the settings page with its own document title', async () => {
     TestBed.configureTestingModule({
       providers: [
+        provideLanguage(),
         provideRouter(SETTINGS_ROUTES),
         provideFakeProducerWorkers(new FakeProducerWorkers()),
       ],

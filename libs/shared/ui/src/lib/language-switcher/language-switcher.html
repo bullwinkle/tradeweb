@@ -1,0 +1,11 @@
+<select
+  #choice
+  [attr.aria-label]="'shell.language' | translate"
+  [value]="language.preference()"
+  (change)="language.select(choice.value)"
+>
+  <option value="system">{{ 'shell.system' | translate }} · {{ names[language.system()] }}</option>
+  <option value="en-US" lang="en-US" dir="ltr">{{ names['en-US'] }}</option>
+  <option value="ru-RU" lang="ru-RU" dir="ltr">{{ names['ru-RU'] }}</option>
+  <option value="he-IL" lang="he-IL" dir="rtl">{{ names['he-IL'] }}</option>
+</select>

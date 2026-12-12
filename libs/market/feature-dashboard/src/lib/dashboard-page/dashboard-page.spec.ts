@@ -5,6 +5,7 @@ import {
 } from '@tradeweb/market-data-access/testing';
 import type { MarketSnapshot } from '@tradeweb/market-domain';
 import { MARKET_CHART_FACTORY, type MarketChart } from '@tradeweb/market-ui';
+import { provideLanguage } from '@tradeweb/shared-ui';
 import { DashboardPage } from './dashboard-page';
 
 const SNAPSHOT: MarketSnapshot = {
@@ -28,6 +29,7 @@ describe('DashboardPage', () => {
   function render() {
     TestBed.configureTestingModule({
       providers: [
+        provideLanguage(),
         ...provideFakeProducerWorkers(workers),
         {
           provide: MARKET_CHART_FACTORY,

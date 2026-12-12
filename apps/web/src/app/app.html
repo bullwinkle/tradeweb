@@ -2,19 +2,24 @@
   <a class="brand" routerLink="/dashboard">
     <span class="brand-mark" aria-hidden="true">tw</span><span class="brand-name">TradeWeb</span>
   </a>
-  <nav aria-label="Main">
+  <nav [attr.aria-label]="'shell.main' | translate">
     <ul>
       <li>
-        <a routerLink="/dashboard" routerLinkActive ariaCurrentWhenActive="page">Dashboard</a>
+        <a routerLink="/dashboard" routerLinkActive ariaCurrentWhenActive="page">{{
+          'shell.dashboard' | translate
+        }}</a>
       </li>
       <li>
-        <a routerLink="/settings" routerLinkActive ariaCurrentWhenActive="page">Settings</a>
+        <a routerLink="/settings" routerLinkActive ariaCurrentWhenActive="page">{{
+          'shell.settings' | translate
+        }}</a>
       </li>
     </ul>
   </nav>
-  <span class="environment">MARKET LAB · SIMULATED DATA</span>
+  <span class="environment">{{ 'shell.environment' | translate }}</span>
+  <tw-language-switcher />
   <tw-color-scheme-switcher />
 </header>
-<main>
-  <router-outlet />
+<main #content tabindex="-1">
+  <router-outlet (activate)="lastNavigation() && content.focus()" />
 </main>

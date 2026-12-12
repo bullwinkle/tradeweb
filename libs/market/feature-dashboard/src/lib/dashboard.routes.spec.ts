@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { provideLanguage } from '@tradeweb/shared-ui';
 import {
   FakeProducerWorkers,
   provideFakeProducerWorkers,
@@ -13,6 +14,7 @@ describe('DASHBOARD_ROUTES', () => {
   it('shows the dashboard page with its own document title', async () => {
     TestBed.configureTestingModule({
       providers: [
+        provideLanguage(),
         {
           provide: MARKET_CHART_FACTORY,
           useValue: (_canvas: HTMLCanvasElement, { data }: { data: MarketChart['data'] }) => ({

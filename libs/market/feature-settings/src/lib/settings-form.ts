@@ -1,3 +1,4 @@
+import { inject } from '@angular/core';
 import {
   MAX,
   MAX_NUMBER,
@@ -12,33 +13,14 @@ import {
   type ProducerSettings,
   SETTING_NAMES,
   SETTING_RULES,
-  type SettingIssue,
-  type SettingName,
   type SettingsDraft,
   validateSetting,
 } from '@tradeweb/market-domain';
-import { formatCount } from '@tradeweb/market-ui';
-
-/** Shown when the browser cannot parse what was typed (Signal Forms reports `kind: 'parse'`). */
-export const PARSE_ERROR_MESSAGE = 'Enter a number using digits only.';
+import { injectMarketFormats } from '@tradeweb/market-ui';
+import { Language } from '@tradeweb/shared-ui';
 
 export function toDraft(settings: ProducerSettings): SettingsDraft {
   return { ...settings };
-}
-
-export function settingIssueMessage(name: SettingName, issue: SettingIssue): string {
-  switch (issue.kind) {
-    case 'required': {
-      const { min, max } = SETTING_RULES[name];
-      return `Enter a whole number from ${formatCount(min)} to ${formatCount(max)}.`;
-    }
-    case 'integer':
-      return 'Enter a whole number, without decimals.';
-    case 'min':
-      return `Enter ${formatCount(issue.min)} or more.`;
-    case 'max':
-      return `Enter ${formatCount(issue.max)} or less.`;
-  }
 }
 
 /**
@@ -46,18 +28,30 @@ export function settingIssueMessage(name: SettingName, issue: SettingIssue): str
  * also runs on every `start` command, so the form and the producer cannot disagree. The metadata
  * only exposes the limits to the native inputs (`required`, `min`, `max`).
  */
-export const settingsSchema = schema<SettingsDraft>((path) => {
-  for (const name of SETTING_NAMES) {
-    const field = path[name];
-    const { min, max } = SETTING_RULES[name];
-    metadata(field, REQUIRED, () => true);
-    metadata(field, MIN_NUMBER, () => min);
-    metadata(field, MIN, () => MIN_NUMBER);
-    metadata(field, MAX_NUMBER, () => max);
-    metadata(field, MAX, () => MAX_NUMBER);
-    validate(field, ({ value }) => {
-      const issue = validateSetting(name, value());
-      return issue && { kind: issue.kind, message: settingIssueMessage(name, issue) };
-    });
-  }
-});
+export function createSettingsSchema() {
+  const language = inject(Language);
+  const formats = injectMarketFormats();
+  return schema<SettingsDraft>((path) => {
+    for (const name of SETTING_NAMES) {
+      const field = path[name];
+      const { min, max } = SETTING_RULES[name];
+      metadata(field, REQUIRED, () => true);
+      metadata(field, MIN_NUMBER, () => min);
+      metadata(field, MIN, () => MIN_NUMBER);
+      metadata(field, MAX_NUMBER, () => max);
+      metadata(field, MAX, () => MAX_NUMBER);
+      validate(field, ({ value }) => {
+        const issue = validateSetting(name, value());
+        if (!issue) return null;
+        const { formatCount } = formats();
+        return {
+          kind: issue.kind,
+          message: language.text(`settings.${issue.kind}`, {
+            min: formatCount(min),
+            max: formatCount(max),
+          }),
+        };
+      });
+    }
+  });
+}

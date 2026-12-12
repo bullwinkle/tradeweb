@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { emptyMetrics, type InstrumentMetrics } from '@tradeweb/market-domain';
+import { provideLanguage } from '@tradeweb/shared-ui';
 import { MarketTable } from './market-table';
 
 /** The worked example from the task: 10 @ $100 and 30 @ $102, bid $101.96 / ask $102, 600 / 400. */
@@ -13,6 +14,7 @@ const WORKED_EXAMPLE: InstrumentMetrics = {
 };
 
 async function render(instruments: readonly InstrumentMetrics[]) {
+  TestBed.configureTestingModule({ providers: [provideLanguage()] });
   const fixture = TestBed.createComponent(MarketTable);
   fixture.componentRef.setInput('caption', 'Live metrics');
   fixture.componentRef.setInput('instruments', instruments);

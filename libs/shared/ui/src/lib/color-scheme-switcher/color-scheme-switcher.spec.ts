@@ -6,6 +6,7 @@ import {
   SYSTEM_DARK_QUERY,
 } from '../color-scheme/color-scheme';
 import { ColorSchemeSwitcher } from './color-scheme-switcher';
+import { provideLanguage } from '../language/language';
 
 describe('ColorSchemeSwitcher', () => {
   let systemDark: EventTarget & { matches: boolean };
@@ -15,6 +16,7 @@ describe('ColorSchemeSwitcher', () => {
     TestBed.configureTestingModule({
       imports: [ColorSchemeSwitcher],
       providers: [
+        provideLanguage(),
         { provide: COLOR_SCHEME_STORAGE, useValue: storage },
         { provide: SYSTEM_DARK_QUERY, useValue: systemDark },
       ],

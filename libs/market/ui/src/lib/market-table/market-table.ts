@@ -1,6 +1,7 @@
 import { Component, computed, input, signal } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import type { InstrumentMetrics } from '@tradeweb/market-domain';
-import { formatCents, formatCount, formatImbalance } from '../format';
+import { injectMarketFormats, type marketFormats } from '../format';
 import { NotAvailable } from '../not-available/not-available';
 
 /** One table row, formatted for display. `null` renders as "not available". */
@@ -21,22 +22,24 @@ let nextId = 0;
  */
 @Component({
   selector: 'tw-market-table',
-  imports: [NotAvailable],
+  imports: [NotAvailable, TranslatePipe],
   templateUrl: './market-table.html',
   styleUrl: './market-table.css',
 })
 export class MarketTable {
   readonly caption = input.required<string>();
   readonly instruments = input.required<readonly InstrumentMetrics[]>();
+  readonly #formats = injectMarketFormats();
 
   protected readonly captionId = `tw-market-table-caption-${nextId++}`;
   protected readonly filterId = `${this.captionId}-filter`;
   protected readonly filter = signal('');
   protected readonly rows = computed(() => {
     const query = this.filter().trim().toUpperCase();
+    const formats = this.#formats();
     return this.instruments()
       .filter((instrument) => instrument.symbol.toUpperCase().includes(query))
-      .map(toRow);
+      .map((metrics) => toRow(metrics, formats));
   });
 
   protected updateFilter(value: string, viewport: HTMLElement): void {
@@ -51,7 +54,10 @@ export class MarketTable {
   }
 }
 
-function toRow(metrics: InstrumentMetrics): MarketRow {
+function toRow(
+  metrics: InstrumentMetrics,
+  { formatCents, formatCount, formatImbalance }: ReturnType<typeof marketFormats>,
+): MarketRow {
   return {
     symbol: metrics.symbol,
     lastPrice: optional(metrics.lastPriceCents, formatCents),

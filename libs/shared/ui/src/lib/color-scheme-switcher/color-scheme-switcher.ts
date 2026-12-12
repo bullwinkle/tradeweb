@@ -1,4 +1,5 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { translate, TranslatePipe } from '@ngx-translate/core';
 import { ColorScheme, type ColorSchemePreference } from '../color-scheme/color-scheme';
 
 let nextId = 0;
@@ -9,6 +10,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'tw-color-scheme-switcher',
+  imports: [TranslatePipe],
   templateUrl: './color-scheme-switcher.html',
   styleUrl: './color-scheme-switcher.css',
 })
@@ -17,8 +19,8 @@ export class ColorSchemeSwitcher {
 
   protected readonly group = `tw-color-scheme-${nextId++}`;
   protected readonly preference = this.#colorScheme.preference;
-  protected readonly systemLabel = computed(
-    () => `System (currently ${this.#colorScheme.system()})`,
+  protected readonly systemLabel = translate(() =>
+    this.#colorScheme.system() === 'dark' ? 'shell.systemDark' : 'shell.systemLight',
   );
 
   protected select(preference: ColorSchemePreference): void {

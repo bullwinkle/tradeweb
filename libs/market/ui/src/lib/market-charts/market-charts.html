@@ -1,15 +1,21 @@
-<section class="chart-panel price-panel" aria-label="Price analysis">
+<section class="chart-panel price-panel" [attr.aria-label]="'charts.analysis' | translate">
   <div class="chart-heading">
     <div>
-      <h2>Price action <span>/ USD</span></h2>
+      <h2>
+        {{ 'charts.price' | translate }} <span>/ <bdi dir="ltr">USD</bdi></span>
+      </h2>
       <p class="legend">
-        <span class="last">Last {{ price() }}</span
-        ><span class="reference">VWAP {{ vwap() }}</span>
+        <span class="last"
+          >{{ 'charts.last' | translate }} <bdi>{{ price() }}</bdi></span
+        >
+        <span class="reference"
+          ><bdi dir="ltr">VWAP</bdi> <bdi>{{ vwap() }}</bdi></span
+        >
       </p>
     </div>
     <select
       #selection
-      aria-label="Chart instrument"
+      [attr.aria-label]="'charts.instrument' | translate"
       [value]="symbol()"
       (change)="symbol.set(selection.value)"
     >
@@ -21,24 +27,21 @@
   <div class="plot">
     <canvas #priceCanvas role="img" [attr.aria-label]="priceDescription()"></canvas>
   </div>
-  <p class="footnote">Recent sampled prices · horizontal axis: run updates</p>
+  <p class="footnote">{{ 'charts.samples' | translate }}</p>
 </section>
-<section class="chart-panel book-panel" aria-label="Order-book pressure">
+<section class="chart-panel book-panel" [attr.aria-label]="'charts.pressure' | translate">
   <div class="chart-heading">
     <div>
-      <h2>Book pressure</h2>
+      <h2>{{ 'charts.book' | translate }}</h2>
       <p class="legend">
-        <span class="last">+ Bid-heavy</span><span class="negative">− Ask-heavy</span>
+        <span class="last">{{ 'charts.bids' | translate }}</span>
+        <span class="negative">{{ 'charts.asks' | translate }}</span>
       </p>
     </div>
-    <span class="badge">LIVE BOOK</span>
+    <span class="badge">{{ 'charts.live' | translate }}</span>
   </div>
   <div class="plot">
-    <canvas
-      #bookCanvas
-      role="img"
-      aria-label="Latest order-book imbalance per instrument, from minus one to plus one. Exact values are in the instrument table."
-    ></canvas>
+    <canvas #bookCanvas role="img" [attr.aria-label]="'charts.description' | translate"></canvas>
   </div>
-  <p class="footnote">Latest quote · not trading volume</p>
+  <p class="footnote">{{ 'charts.quote' | translate }}</p>
 </section>

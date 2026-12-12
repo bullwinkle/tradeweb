@@ -51,6 +51,7 @@ header {
 
 ul {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--tw-space-2);
   margin: 0;
   padding: 0;

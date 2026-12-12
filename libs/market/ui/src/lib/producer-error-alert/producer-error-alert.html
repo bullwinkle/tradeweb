@@ -1,2 +1,12 @@
-<p>{{ error().message }}</p>
-<button type="button" (click)="retryRequested.emit()">Retry</button>
+@if (locale() === 'en-US') {
+  <p>{{ error().message }}</p>
+} @else {
+  <div>
+    <p>{{ `errors.${error().code}` | translate }}</p>
+    <details>
+      <summary>{{ 'errors.details' | translate }}</summary>
+      <p lang="en" dir="ltr">{{ error().message }}</p>
+    </details>
+  </div>
+}
+<button type="button" (click)="retryRequested.emit()">{{ 'producer.retry' | translate }}</button>

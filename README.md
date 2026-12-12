@@ -80,7 +80,7 @@ flowchart LR
 | `libs/market/data-access`                           | `type:data-access`                   | Root `MarketProducer` store: one worker, commands, runId guard, rAF conflation, status/errors |
 | `libs/market/feature-dashboard`, `feature-settings` | `type:feature`                       | Routed pages (`/dashboard`, `/settings`)                                                      |
 | `libs/market/ui`                                    | `type:ui`                            | Presentational table, live charts, producer panel, error alert, number formatting             |
-| `libs/shared/ui`                                    | `type:ui`                            | `ColorScheme` service and the light/dark/system theme switcher                                |
+| `libs/shared/ui`                                    | `type:ui`                            | Language and theme preferences, switchers, translation catalogs and localized page titles     |
 | `libs/shared/design-system`                         | `type:design-system`                 | `--tw-*` CSS tokens with light and dark themes                                                |
 
 All market projects also carry `scope:market`; shared projects carry `scope:shared`.
@@ -112,8 +112,8 @@ All market projects also carry `scope:market`; shared projects carry `scope:shar
   are reused by the worker as defense in depth. Apply is the only path to the producer.
 - **No virtualization.** At most 50 rows, so a semantic `<table>` with fixed column widths and
   `tabular-nums` is cheaper and more accessible than a virtual list.
-- **Responsive dashboard.** Wide, tall screens use a viewport-fitted workspace: table on the left,
-  two stacked charts on the right, with scrolling inside the table. On smaller/shorter screens the
+- **Responsive dashboard.** Wide, tall screens use a viewport-fitted workspace: table at the inline
+  start, two stacked charts opposite, with scrolling inside the table. On smaller/shorter screens the
   charts sit side-by-side above the table and the document scrolls; narrow phones stack everything.
   The compact table panel is capped at `clamp(18rem, 60dvh, 32rem)`, with its rows scrolling inside.
   Both charts, all five stats, legends and labels remain available at every size.
@@ -126,6 +126,13 @@ All market projects also carry `scope:market`; shared projects carry `scope:shar
   five times a second into a 120-point buffer. The second chart shows current book imbalance.
   These are explicitly sampled views, not a trade history; exact cumulative metrics remain in the
   table. Charts have no animations, are destroyed on navigation, and reset on run/instrument changes.
+- **Live language switching.** The header follows browser language preferences (English, Russian or
+  Hebrew; US English fallback). Choose a language to save it locally or System to follow the browser
+  again. `@ngx-translate/core` switches text in place without a reload or a separate build per locale.
+  Hebrew mirrors the layout; localized prices stay in USD. Switching preserves the run, chart
+  history, instrument filter and unsaved settings.
+- **Page transitions.** Angular Router animates the main content between Dashboard and Settings.
+  The header stays in place. Initial loads, reduced motion and unsupported browsers skip animation.
 - **Light, dark or system theme.** A header radio group follows the OS by default. Choosing light
   or dark saves it in `localStorage`; choosing system removes the saved value. The choice is applied
   through `<meta name="color-scheme">`, which the global styles map to the root `color-scheme`, so

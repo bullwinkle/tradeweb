@@ -6,6 +6,7 @@ import {
   provideFakeProducerWorkers,
 } from '@tradeweb/market-data-access/testing';
 import { DEFAULT_SETTINGS, type MarketSnapshot } from '@tradeweb/market-domain';
+import { provideLanguage } from '@tradeweb/shared-ui';
 import { SettingsPage } from './settings-page';
 
 const RUN_1_SNAPSHOT: MarketSnapshot = {
@@ -27,7 +28,9 @@ describe('SettingsPage', () => {
   let workers: FakeProducerWorkers;
 
   function render() {
-    TestBed.configureTestingModule({ providers: provideFakeProducerWorkers(workers) });
+    TestBed.configureTestingModule({
+      providers: [provideLanguage(), provideFakeProducerWorkers(workers)],
+    });
     const fixture = TestBed.createComponent(SettingsPage);
     TestBed.tick();
     const host = fixture.nativeElement as HTMLElement;

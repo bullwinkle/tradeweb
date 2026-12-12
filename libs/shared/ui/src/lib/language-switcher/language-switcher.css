@@ -1,0 +1,15 @@
+:host {
+  display: block;
+  max-inline-size: 100%;
+}
+
+select {
+  max-inline-size: 100%;
+  padding: var(--tw-space-2);
+  border: var(--tw-border-width) solid var(--tw-chart-muted);
+  border-radius: var(--tw-radius-2);
+  background: var(--tw-chrome);
+  color: var(--tw-chrome-text);
+  font: inherit;
+  cursor: pointer;
+}
