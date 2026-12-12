@@ -15,8 +15,9 @@ import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { en } from './en-US';
 import { he } from './he-IL';
 import { ru } from './ru-RU';
+import { uk } from './uk-UA';
 
-const catalogs = { 'en-US': en, 'ru-RU': ru, 'he-IL': he };
+const catalogs = { 'en-US': en, 'ru-RU': ru, 'uk-UA': uk, 'he-IL': he };
 type Locale = keyof typeof catalogs;
 type Preference = Locale | 'system';
 const storageKey = 'tw-language';
@@ -32,6 +33,8 @@ export function systemLocale(languages: readonly string[]): Locale {
         return 'en-US';
       case 'ru':
         return 'ru-RU';
+      case 'uk':
+        return 'uk-UA';
       case 'he':
       case 'iw':
         return 'he-IL';

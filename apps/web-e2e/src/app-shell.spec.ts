@@ -15,7 +15,15 @@ test.describe('system language', () => {
     await count.blur();
     await expect(count).toHaveAccessibleDescription(/יש להזין 50 ומטה/);
 
-    await page.getByRole('combobox', { name: 'שפה' }).selectOption('ru-RU');
+    await page.getByRole('combobox', { name: 'שפה' }).selectOption({ label: 'Українська' });
+    await expect(root).toHaveAttribute('lang', 'uk-UA');
+    await expect(root).toHaveAttribute('dir', 'ltr');
+    await expect(page).toHaveTitle('Налаштування генератора · TradeWeb');
+    const ukrainianCount = page.getByRole('spinbutton', { name: 'Кількість інструментів' });
+    await expect(ukrainianCount).toHaveValue('51');
+    await expect(ukrainianCount).toHaveAccessibleDescription(/Введіть число не більше ніж 50/);
+
+    await page.getByRole('combobox', { name: 'Мова' }).selectOption('ru-RU');
     await expect(root).toHaveAttribute('lang', 'ru-RU');
     await expect(root).toHaveAttribute('dir', 'ltr');
     await expect(page).toHaveTitle('Настройки генератора · TradeWeb');

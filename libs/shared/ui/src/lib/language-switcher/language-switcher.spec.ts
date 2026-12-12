@@ -21,6 +21,7 @@ describe('LanguageSwitcher', () => {
     expect([...select.options].slice(1).map((option) => option.text)).toEqual([
       'English',
       'Русский',
+      'Українська',
       'עברית',
     ]);
     select.value = 'system';

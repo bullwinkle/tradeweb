@@ -10,5 +10,10 @@ import { Language } from '../language/language';
 })
 export class LanguageSwitcher {
   protected readonly language = inject(Language);
-  protected readonly names = { 'en-US': 'English', 'ru-RU': 'Русский', 'he-IL': 'עברית' };
+  protected readonly names = {
+    'en-US': 'English',
+    'ru-RU': 'Русский',
+    'uk-UA': 'Українська',
+    'he-IL': 'עברית',
+  };
 }

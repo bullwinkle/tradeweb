@@ -17,6 +17,8 @@ describe('Language', () => {
 
   it.each([
     [['fr', 'ru-UA', 'en'], 'ru-RU'],
+    [['uk-UA', 'ru'], 'uk-UA'],
+    [['pl', 'uk', 'en'], 'uk-UA'],
     [['HE-il', 'ru'], 'he-IL'],
     [['iw'], 'he-IL'],
     [['en-GB', 'ru'], 'en-US'],

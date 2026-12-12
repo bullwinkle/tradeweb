@@ -126,8 +126,8 @@ All market projects also carry `scope:market`; shared projects carry `scope:shar
   five times a second into a 120-point buffer. The second chart shows current book imbalance.
   These are explicitly sampled views, not a trade history; exact cumulative metrics remain in the
   table. Charts have no animations, are destroyed on navigation, and reset on run/instrument changes.
-- **Live language switching.** The header follows browser language preferences (English, Russian or
-  Hebrew; US English fallback). Choose a language to save it locally or System to follow the browser
+- **Live language switching.** The header follows browser language preferences (English, Russian,
+  Ukrainian or Hebrew; US English fallback). Choose a language to save it locally or System to follow the browser
   again. `@ngx-translate/core` switches text in place without a reload or a separate build per locale.
   Hebrew mirrors the layout; localized prices stay in USD. Switching preserves the run, chart
   history, instrument filter and unsaved settings.
