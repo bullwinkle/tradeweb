@@ -165,9 +165,40 @@ Unit tests never wait in real time: the clock, scheduler, seed and worker factor
 timers are faked. Coverage gates: 85 % statements, 80 % branches, 85 % functions and lines per
 project. Test titles carry the requirement ids they prove (for example `(R26)`).
 
-`npm run e2e:all` starts its own production server, as CI does; it never reuses a development
+By default `npm run e2e:all` starts its own production server, as CI does; it never reuses a development
 server. Stop any server on port 4200 before running it. `npm run e2e` remains the fast,
 Chromium-only development check.
+
+### Mutation testing and portable behaviour checks
+
+**Actions → Mutation testing → Run workflow** runs Stryker against a selected Nx project's
+Vitest suite. On PRs it mutates only added or modified lines in production TypeScript, not tests,
+fixtures, templates, styles or Rust. Projects without Vitest are out of scope. Locally:
+
+```sh
+npm run mutate -- market-domain
+npm run mutate -- --base "$(git merge-base origin/main HEAD)"
+```
+
+Stryker runs the unmutated suite first, then uses per-test coverage to select tests for each
+mutation. A failed baseline or runner failure fails the job. Scores are advisory: inspect
+`Survived` (tests still passed) and `NoCoverage` in the `mutation-reports` artifact
+(`dist/mutation` locally). A mutant can be equivalent to the original. Add a public-behaviour
+assertion only when the difference matters to a requirement.
+
+Mutation scores cannot establish whether the requirements themselves are right. The existing
+Playwright journeys tagged `@contract` check pause/resume across navigation, applying settings
+and rejecting invalid input through accessible controls and visible results. They run in normal
+CI. To check a rewrite, serve it at the origin below with the same routes, labels and defaults.
+`BASE_URL` disables Playwright's server. Skip Nx's inferred server task and cache because the
+external build can change independently of this checkout.
+
+```sh
+BASE_URL=http://localhost:4300 npx nx e2e web-e2e --excludeTaskDependencies --skip-nx-cache -- -g @contract
+```
+
+For a new contract, link the requirement ID in the title and confirm the journey fails when
+that rule is deliberately broken. Keep framework setup and internal call counts out of it.
 
 ## Performance
 

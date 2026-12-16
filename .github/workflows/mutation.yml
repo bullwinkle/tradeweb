@@ -1,0 +1,69 @@
+name: Mutation testing
+
+on:
+  pull_request:
+    paths:
+      - 'apps/**/src/**/*.ts'
+      - 'libs/**/src/**/*.ts'
+      - 'tools/mutat*.mjs'
+      - '.github/workflows/mutation.yml'
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Nx app or library (entire Vitest project)
+        required: true
+        type: choice
+        options:
+          - web
+          - market-data-access
+          - market-domain
+          - market-feature-dashboard
+          - market-feature-settings
+          - market-producer
+          - market-ui
+          - shared-ui
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-${{ github.ref }}-${{ inputs.project }}
+  cancel-in-progress: true
+
+env:
+  NX_NO_CLOUD: true
+  NX_DAEMON: false
+
+jobs:
+  stryker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      # Compare the tested merge commit with its base parent, excluding unrelated base changes.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: node --test tools/mutation-scope.test.mjs
+      - name: Mutate changed lines
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: npm run mutate -- --base "$BASE"
+      - name: Mutate project
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          PROJECT: ${{ inputs.project }}
+        run: npm run mutate -- "$PROJECT"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: mutation-reports
+          path: dist/mutation
+          retention-days: 7
+          if-no-files-found: ignore
