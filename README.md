@@ -180,8 +180,10 @@ npm run mutate -- market-domain
 npm run mutate -- --base "$(git merge-base origin/main HEAD)"
 ```
 
-Stryker runs the unmutated suite first, then uses per-test coverage to select tests for each
-mutation. A failed baseline or runner failure fails the job. Scores are advisory: inspect
+The runner first invokes the project's Nx test target, so declared task dependencies and cached
+outputs are prepared (including the Wasm build required by `market-producer:test`). Stryker then
+runs the unmutated suite and uses per-test coverage to select tests for each mutation. A failed
+baseline or runner failure fails the job. Scores are advisory: inspect
 `Survived` (tests still passed) and `NoCoverage` in the `mutation-reports` artifact
 (`dist/mutation` locally). A mutant can be equivalent to the original. Add a public-behaviour
 assertion only when the difference matters to a requirement.

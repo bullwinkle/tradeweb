@@ -53,10 +53,8 @@ for (const { name, data } of projects) {
   const mutate = targets.filter((target) => target.startsWith(`${data.sourceRoot}/`));
   if (!mutate.length) continue;
   ran = true;
-  if (name === 'market-producer') {
-    // The Nx test target owns the market-producer-wasm build dependency and its cache.
-    execFileSync('nx', ['test', name], { stdio: 'inherit' });
-  }
+  // Run the Nx target first so its declared dependencies and cached outputs are available to Stryker.
+  execFileSync('nx', ['test', name], { stdio: 'inherit' });
   const configFile = ['vitest', 'vite']
     .map((tool) => `${data.root}/${tool}.config.mts`)
     .find(existsSync);
