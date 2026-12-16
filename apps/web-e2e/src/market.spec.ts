@@ -275,7 +275,7 @@ test.describe('market producer', () => {
     expect(await paintsAnyOf(bars, light)).toBe(false);
   });
 
-  test('keeps a paused run and its totals across navigation, then resumes (R13, R15, R24)', async ({
+  test('keeps a paused run and its totals across navigation, then resumes (R13, R15, R24) @contract', async ({
     page,
   }) => {
     await page.goto('/dashboard');
@@ -295,7 +295,7 @@ test.describe('market producer', () => {
     await expect.poll(() => volume(page, 'ALFA')).toBeGreaterThan(paused);
   });
 
-  test('applies new settings as a fresh run, even while paused (R20, R21, R22)', async ({
+  test('applies new settings as a fresh run, even while paused (R20, R21, R22) @contract', async ({
     page,
   }) => {
     await page.goto('/dashboard');
@@ -318,7 +318,7 @@ test.describe('market producer', () => {
     await expect(instrumentRow(page, 'ALFA')).not.toContainText('not available');
   });
 
-  test('rejects invalid settings accessibly, without touching the producer (R17, R20)', async ({
+  test('rejects invalid settings accessibly, without touching the producer (R17, R20) @contract', async ({
     page,
     makeAxeBuilder,
   }) => {

@@ -39,13 +39,15 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
   },
-  webServer: {
-    command: allBrowsers ? 'npx nx run web:serve-static' : 'npx nx run web:serve',
-    url: baseURL,
-    reuseExistingServer: !allBrowsers,
-    cwd: workspaceRoot,
-    timeout: 120_000,
-  },
+  webServer: process.env['BASE_URL']
+    ? undefined
+    : {
+        command: allBrowsers ? 'npx nx run web:serve-static' : 'npx nx run web:serve',
+        url: baseURL,
+        reuseExistingServer: !allBrowsers,
+        cwd: workspaceRoot,
+        timeout: 120_000,
+      },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     ...(allBrowsers

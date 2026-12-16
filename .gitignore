@@ -32,6 +32,7 @@ target/
 /.sass-cache
 /connect.lock
 /coverage
+/.stryker-tmp/
 /libpeerconnection.log
 npm-debug.log
 yarn-error.log
