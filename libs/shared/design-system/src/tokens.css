@@ -31,7 +31,7 @@
   --tw-text: light-dark(var(--tw-color-gray-90), var(--tw-color-night-90));
   --tw-text-muted: light-dark(var(--tw-color-gray-60), var(--tw-color-night-60));
   --tw-border: light-dark(#d5dfe9, #293a50);
-  --tw-accent: light-dark(#006e64, #49dfc2);
+  --tw-accent: light-dark(#005e6e, #49c9df);
   --tw-on-accent: light-dark(var(--tw-color-gray-0), var(--tw-color-night-0));
   --tw-danger: light-dark(var(--tw-color-red-50), var(--tw-color-red-30));
   --tw-danger-surface: light-dark(var(--tw-color-red-5), var(--tw-color-red-95));
@@ -39,7 +39,7 @@
   /* App header and chart panels. Charts paint these on canvas, so they must resolve to plain colours. */
   --tw-chrome: light-dark(var(--tw-color-gray-0), #0c1828);
   --tw-chrome-text: light-dark(var(--tw-color-gray-90), #f0f5fc);
-  --tw-chart-positive: light-dark(#006e64, #49dfc2);
+  --tw-chart-positive: light-dark(#00546e, #49c4df);
   --tw-chart-negative: light-dark(var(--tw-color-red-50), #ff829c);
   --tw-chart-reference: light-dark(#9a6700, #f2c573);
   --tw-chart-muted: light-dark(var(--tw-color-gray-60), #a9bad0);
